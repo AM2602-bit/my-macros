@@ -1,7 +1,8 @@
 // Shopping cart → list → price comparison. Pure functions over plain data so
 // they can be stored and synced like the rest of the user's data.
 //
-// cart = { entries: [{ key, recipeId, items: [{food, g}], kcal, times }],
+// cart = { entries: [{ key, recipeId, items: [{food, g}], kcal, times, pieces?, makes? }],
+//          (batch snacks: items are the whole batch, pieces eaten per snack, makes per batch)
 //          have: [foodKey], final: null | { createdAt, signature, items: [{food, need, packs, got}] } }
 // prices = { foodKey: { woolworths: {price, special, updated}, coles: {...} } }  (price per pack)
 (function () {
@@ -32,8 +33,10 @@
   function sanitizeCart(c, recipeExists) {
     c = c || {};
     const okItems = (items) => Array.isArray(items) && items.every((it) => FOODS[it.food] && it.g > 0);
+    const okBatch = (e) => (e.pieces === undefined && e.makes === undefined) ||
+      (Number.isInteger(e.pieces) && Number.isInteger(e.makes) && e.pieces >= 1 && e.makes >= 1);
     const out = {
-      entries: (c.entries || []).filter((e) => recipeExists(e.recipeId) && okItems(e.items) && e.times >= 1),
+      entries: (c.entries || []).filter((e) => recipeExists(e.recipeId) && okItems(e.items) && e.times >= 1 && okBatch(e)),
       have: (c.have || []).filter((f) => FOODS[f]),
       final: null,
       editing: !!c.editing,
@@ -78,7 +81,7 @@
 
   // Adds a fitted meal; the same recipe at the same portion just bumps the count.
   function addMeal(cart, meal) {
-    const hit = cart.entries.find((e) => e.recipeId === meal.id && sameItems(e.items, meal.items));
+    const hit = cart.entries.find((e) => e.recipeId === meal.id && sameItems(e.items, meal.items) && e.pieces === meal.pieces);
     if (hit) {
       hit.times += 1;
       return hit;
@@ -90,16 +93,30 @@
       kcal: Math.round(meal.macros.kcal),
       times: 1,
     };
+    if (meal.pieces) Object.assign(entry, { pieces: meal.pieces, makes: meal.makes });
     cart.entries.push(entry);
     return entry;
   }
 
   const mealCount = (cart) => cart.entries.reduce((n, e) => n + e.times, 0);
 
-  // Total needed per food (portion × times), with whole packs to buy, in aisle order.
+  // Whole batches needed for a batch snack: one batch lasts several snacks.
+  // Returns [{ recipeId, items, pieces (total eaten), makes, batches }].
+  function batchPlan(cart) {
+    const byRecipe = {};
+    cart.entries.filter((e) => e.pieces).forEach((e) => {
+      const b = byRecipe[e.recipeId] = byRecipe[e.recipeId] || { recipeId: e.recipeId, items: e.items, pieces: 0, makes: e.makes };
+      b.pieces += e.pieces * e.times;
+    });
+    return Object.values(byRecipe).map((b) => Object.assign(b, { batches: Math.ceil(b.pieces / b.makes) }));
+  }
+
+  // Total needed per food (portion × times, or whole batches), with whole packs to buy, in aisle order.
   function aggregate(cart) {
     const need = {};
-    cart.entries.forEach((e) => e.items.forEach((it) => { need[it.food] = (need[it.food] || 0) + it.g * e.times; }));
+    const add = (it, times) => { need[it.food] = (need[it.food] || 0) + it.g * times; };
+    cart.entries.filter((e) => !e.pieces).forEach((e) => e.items.forEach((it) => add(it, e.times)));
+    batchPlan(cart).forEach((b) => b.items.forEach((it) => add(it, b.batches)));
     return Object.keys(need)
       .map((food) => ({
         food,
@@ -182,7 +199,7 @@
   window.Shopping = {
     STORES, PACKS, STALE_DAYS, GROUP_OF,
     emptyCart, sanitizeCart, sanitizePrices, safeStoreUrl,
-    addMeal, mealCount, aggregate, toBuy, finalize, finalOutOfDate,
+    addMeal, mealCount, batchPlan, aggregate, toBuy, finalize, finalOutOfDate,
     formatQty, daysOld, cheaperStore, compare,
   };
 })();

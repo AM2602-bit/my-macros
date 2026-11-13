@@ -1,6 +1,7 @@
 (function () {
   const P = window.Planner;
   const S = window.Shopping;
+  const W = window.Week;
   const C = window.PriceCapture;
   const { SLOTS, FOODS } = P;
   const Cloud = window.Cloud;
@@ -31,18 +32,34 @@
   // Data is kept per user: 'guest' or a Firebase uid.
   const state = { user: null, ns: 'guest', data: null, prefsChanged: false, view: null };
 
+  // Meals saved before a recipe became a batch recipe lack a piece count.
+  const staleBatch = (m) => !!m && !!P.recipeById(m.id) && !!P.recipeById(m.id).batch && !m.pieces;
+
+  const okMeal = (m) => !m || (!!P.recipeById(m.id) && Array.isArray(m.items) && m.items.every((it) => FOODS[it.food]) && !staleBatch(m));
+
   function planValid(plan) {
-    const okMeal = (m) => !m || (P.recipeById(m.id) && m.items.every((it) => FOODS[it.food]));
     return plan && plan.meals && SLOTS.every((s) => okMeal(plan.meals[s.key]));
+  }
+
+  // Re-fit saved meals of recipes that are now batch recipes, keeping the rest of the plan.
+  function refreshStaleMeals(d) {
+    const plan = d && d.plan;
+    if (!plan || !plan.meals || !d.targets) return;
+    SLOTS.forEach((s) => {
+      if (staleBatch(plan.meals[s.key])) plan.meals[s.key] = P.fitFor(plan.meals[s.key].id, d.targets, plan);
+    });
   }
 
   function sanitize(d) {
     d = d || {};
+    refreshStaleMeals(d);
     const out = {
       targets: d.targets || null,
       prefs: P.normalizePrefs(d.prefs),
       favourites: (d.favourites || []).filter((id) => P.recipeById(id)),
       plan: planValid(d.plan) ? d.plan : null,
+      week: W.sanitizeWeek(d.week, okMeal,
+        (m, day) => (staleBatch(m) && d.targets ? P.fitFor(m.id, d.targets, { meals: day }) : null)),
       cart: S.sanitizeCart(d.cart, (id) => !!P.recipeById(id)),
       prices: S.sanitizePrices(d.prices),
     };
@@ -117,6 +134,7 @@
     minus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>',
     plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>',
     close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>',
+    calendar: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>',
   };
 
   // ---------- Views ----------
@@ -131,6 +149,7 @@
       if (b.dataset.view === view) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     });
+    if (view === 'week') renderWeek();
     if (view === 'favourites') renderFavourites();
     if (view === 'me') renderMe();
     if (view === 'shop') renderShop();
@@ -140,7 +159,7 @@
   $('#tabbar').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-view]');
     if (!btn) return;
-    if (btn.dataset.view === 'plan' && !state.data.plan) {
+    if ((btn.dataset.view === 'plan' || btn.dataset.view === 'week') && !state.data.plan) {
       toast('Enter your targets first');
       return;
     }
@@ -230,6 +249,7 @@
     const d = state.data;
     d.targets = t;
     d.plan = P.generateDay(d.targets, d.prefs, d.favourites);
+    W.refitWeek(d.week, t);
     state.prefsChanged = false;
     save();
     $('#intro').hidden = true;
@@ -254,20 +274,60 @@
     }).join('');
   }
 
-  function recipeDetails(recipe, meal) {
+  // "3 balls", "1 serve"
+  const piecesText = (b, n) => `${n} ${n === 1 ? b.one : b.many}`;
+
+  // What to cook and how much of it this meal is.
+  function portionNote(recipe, meal) {
+    if (recipe.batch && meal.pieces) {
+      const b = recipe.batch;
+      const meals = slotLabel(recipe.slot).toLowerCase();
+      const covers = Math.floor(b.makes / meal.pieces);
+      return `<p class="portion"><b>Your ${meals}: ${esc(piecesText(b, meal.pieces))}</b> from a batch of ${b.makes}.${covers > 1 ? ` One batch covers ${covers} ${meals}s, so keep the rest for the next few days.` : ''}</p>`;
+    }
+    if (meal.scale) {
+      return `<p class="portion">Portion: <b>${+meal.scale.toFixed(2)}×</b> the book's serve, keeping the recipe's proportions.</p>`;
+    }
+    return '';
+  }
+
+  // The source's published figures, for recipes whose published macros don't add up.
+  function originalMacros(recipe) {
+    if (!recipe.bookWrong) return '';
+    const b = recipe.batch;
+    const per = b && b.makes !== b.serves ? `per serve (${esc(piecesText(b, b.makes / b.serves))})` : b ? `per ${esc(b.one)}` : 'per serve';
+    return `<div class="recommended-note">
+      <p><b>Recommended recipe.</b> The book's published macros don't add up for these ingredients, so the figures shown here are calculated from the ingredients.</p>
+      <details class="original">
+        <summary>View original</summary>
+        <p>As published in the ${esc(recipe.sourceName)}, ${per}:</p>
+        <div class="chips">${chips(recipe.bookMacros)}</div>
+        <p class="hint">The ingredients and method are the book's; only the macros differ.</p>
+      </details>
+    </div>`;
+  }
+
+  function recipeBody(recipe, meal) {
     const ingredients = meal.items.map((it) =>
       `<li><span>${esc(FOODS[it.food].name)}</span><span class="amt">${esc(formatAmount(it.food, it.g))}</span></li>`
     ).join('');
-    return `<details>
-      <summary>Ingredients &amp; method</summary>
-      <div class="recipe">
+    const heading = recipe.batch ? `Make the batch · makes ${recipe.batch.makes} ${esc(recipe.batch.many)}` : 'Ingredients';
+    return `<div class="recipe">
         <p class="origin-note">${esc(originText(recipe))}</p>
-        <h4>Ingredients</h4>
+        ${originalMacros(recipe)}
+        ${portionNote(recipe, meal)}
+        <h4>${heading}</h4>
         <ul class="ingredients">${ingredients}</ul>
         ${recipe.extras ? `<p class="extras">Plus: ${esc(recipe.extras)}</p>` : ''}
         <h4>Method</h4>
         <ol class="steps">${recipe.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
-      </div>
+      </div>`;
+  }
+
+  function recipeDetails(recipe, meal) {
+    return `<details>
+      <summary>Ingredients &amp; method</summary>
+      ${recipeBody(recipe, meal)}
     </details>`;
   }
 
@@ -275,9 +335,11 @@
   const originLabel = (r) => (r.source === 'imported' ? 'Imported' : 'App created');
   function originText(r) {
     if (r.source !== 'imported') return 'Origin: App created recipe';
-    return `Origin: Imported from ${r.sourceName || 'an external source'}${r.bookMacros ? ' · macros as published in the source' : ''}`;
+    const macros = r.bookWrong ? ' · macros calculated from the ingredients' : r.bookMacros ? ' · macros as published in the source' : '';
+    return `Origin: Imported from ${r.sourceName || 'an external source'}${macros}`;
   }
-  const originBadge = (r) => `<span class="origin-badge ${r.source === 'imported' ? 'imported' : 'app'}">${esc(originLabel(r))}${r.source === 'imported' && r.sourceName ? ' · ' + esc(r.sourceName) : ''}</span>`;
+  const originBadge = (r) => `<span class="origin-badge ${r.source === 'imported' ? 'imported' : 'app'}">${esc(originLabel(r))}${r.source === 'imported' && r.sourceName ? ' · ' + esc(r.sourceName) : ''}</span>` +
+    (r.bookWrong ? ' <span class="origin-badge recommended">Recommended recipe</span>' : '');
 
   function heartButton(id) {
     const on = isFav(id);
@@ -296,10 +358,11 @@
     const recipe = P.recipeById(meal.id);
     return `<article class="card meal" data-slot="${slot.key}">
       <div class="meal-head">
-        <div class="meal-slot"><span class="eyebrow">${slot.label}</span><span class="time">${esc(recipe.cuisine)} · ${recipe.mins} min</span></div>
+        <div class="meal-slot"><span class="eyebrow">${slot.label}</span><span class="time">${esc(recipe.cuisine)} · ${recipe.mins} min${recipe.batch && meal.pieces ? ' · ' + esc(piecesText(recipe.batch, meal.pieces)) : ''}</span></div>
         ${originBadge(recipe)}
         <div class="meal-title"><h3>${esc(recipe.name)}</h3>
           <div class="title-actions">
+            <button class="icon-btn" type="button" data-week="${slot.key}" aria-label="Add to a day of the week">${ICONS.calendar}</button>
             <button class="icon-btn" type="button" data-cart="${slot.key}" aria-label="Add to shopping cart">${ICONS.cart}</button>
             ${heartButton(recipe.id)}
           </div>
@@ -356,7 +419,10 @@
     const undo = e.target.closest('[data-undo]');
     const pick = e.target.closest('[data-pick]');
     const cart = e.target.closest('[data-cart]');
-    if (cart) {
+    const week = e.target.closest('[data-week]');
+    if (week) {
+      pickDaysForRecipe(d.plan.meals[week.dataset.week].id);
+    } else if (cart) {
       addToCart([d.plan.meals[cart.dataset.cart]]);
     } else if (fav) {
       toggleFavourite(fav.dataset.fav);
@@ -423,6 +489,7 @@
         <h2>${slot.label}</h2>
         ${ids.map((id) => favRow(id, (allowed) =>
           `${state.data.plan && allowed ? `<button class="btn btn-ghost btn-sm" type="button" data-use="${id}">Add to plan</button>` : ''}
+           ${state.data.targets && allowed ? `<button class="icon-btn" type="button" data-week-fav="${id}" aria-label="Add to a day of the week">${ICONS.calendar}</button>` : ''}
            ${state.data.targets ? `<button class="icon-btn" type="button" data-cart-fav="${id}" aria-label="Add to shopping cart">${ICONS.cart}</button>` : ''}
            ${heartButton(id)}`)).join('')}
       </div>`;
@@ -433,7 +500,10 @@
     const use = e.target.closest('[data-use]');
     const fav = e.target.closest('[data-fav]');
     const cart = e.target.closest('[data-cart-fav]');
-    if (cart) {
+    const week = e.target.closest('[data-week-fav]');
+    if (week) {
+      pickDaysForRecipe(week.dataset.weekFav);
+    } else if (cart) {
       addToCart([P.fitFor(cart.dataset.cartFav, state.data.targets)]);
     } else if (use) {
       const slot = P.recipeById(use.dataset.use).slot;
@@ -464,6 +534,217 @@
   });
   $('#sheet-close').addEventListener('click', () => sheet.close());
   sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
+
+  // ---------- Week calendar ----------
+  const isToday = (dayKey) => dayKey === W.todayKey();
+  const listNames = (names) => (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]);
+
+  // Sheet with Mon–Sun checkboxes. `slots` are the meal slots that would be filled on each day.
+  let dayPick = null;
+  function openDayPicker(title, slots, apply) {
+    const week = state.data.week;
+    dayPick = { apply };
+    $('#sheet-title').textContent = title;
+    $('#sheet-body').innerHTML = `<form id="day-pick" class="day-pick">
+      ${W.DAYS.map((day) => {
+        const taken = slots.map((s) => week[day.key][s]).filter(Boolean);
+        const note = !taken.length ? 'Free'
+          : slots.length === 1 ? 'Replaces ' + P.recipeById(taken[0].id).name
+          : `Replaces ${taken.length} meal${taken.length > 1 ? 's' : ''}`;
+        return `<label class="day-opt">
+          <input type="checkbox" name="day" value="${day.key}">
+          <span><b>${day.label}${isToday(day.key) ? ' · Today' : ''}</b><small>${esc(note)}</small></span>
+        </label>`;
+      }).join('')}
+      <button class="btn btn-primary btn-block" type="submit">Add to week</button>
+    </form>`;
+    sheet.showModal();
+  }
+
+  // One recipe on chosen days, each portion balanced against that day's other meals.
+  function pickDaysForRecipe(recipeId) {
+    const d = state.data;
+    const recipe = P.recipeById(recipeId);
+    openDayPicker(`Add ${recipe.name} to…`, [recipe.slot],
+      (dayKey) => W.assign(d.week, dayKey, W.fitForDay(d.week, dayKey, recipeId, d.targets)));
+  }
+
+  $('#btn-day-week').addEventListener('click', () => {
+    const meals = SLOTS.map((s) => state.data.plan.meals[s.key]).filter(Boolean);
+    openDayPicker("Add this day's meals to…", meals.map((m) => P.recipeById(m.id).slot),
+      (dayKey) => meals.forEach((m) => W.assign(state.data.week, dayKey, m)));
+  });
+
+  $('#sheet-body').addEventListener('submit', (e) => {
+    if (e.target.id !== 'day-pick') return;
+    e.preventDefault();
+    const days = [...e.target.elements.day].filter((c) => c.checked).map((c) => c.value);
+    if (!days.length) return toast('Pick at least one day');
+    days.forEach((dayKey) => dayPick.apply(dayKey));
+    save();
+    sheet.close();
+    if (state.view === 'week') renderWeek();
+    toast('Added to ' + listNames(days.map((k) => W.DAYS.find((x) => x.key === k).short)), { label: 'View', run: () => show('week') });
+  });
+
+  // Sheet for filling or changing one slot on one day.
+  let fillTarget = null;
+  function openSlotPicker(dayKey, slotKey) {
+    const d = state.data;
+    const current = d.week[dayKey][slotKey];
+    fillTarget = { dayKey, slotKey };
+    const planMeal = d.plan && d.plan.meals[slotKey];
+    const ids = [];
+    if (planMeal) ids.push(planMeal.id);
+    d.favourites.forEach((id) => {
+      if (P.recipeById(id).slot === slotKey && !ids.includes(id) && P.recipeAllowed(P.recipeById(id), d.prefs)) ids.push(id);
+    });
+    const choices = ids.filter((id) => !current || id !== current.id);
+    $('#sheet-title').textContent = `${slotLabel(slotKey)} on ${W.dayLabel(dayKey)}`;
+    $('#sheet-body').innerHTML = `
+      <button class="btn btn-ghost btn-block" type="button" data-fill-suggest>${ICONS.swap} Suggest a ${slotLabel(slotKey).toLowerCase()}</button>
+      ${choices.map((id) => {
+        const r = P.recipeById(id);
+        const fit = W.fitForDay(d.week, dayKey, id, d.targets);
+        const from = planMeal && id === planMeal.id ? 'From your plan' : 'Favourite';
+        return `<div class="fav-row">
+          <div class="fav-main">
+            <p class="fav-name">${esc(r.name)}</p>
+            <p class="fav-meta">${from} · ${esc(r.cuisine)} · ${r.mins} min${fit.pieces ? ' · ' + esc(piecesText(r.batch, fit.pieces)) : ''}</p>
+            <div class="chips">${chips(fit.macros)}</div>
+          </div>
+          <div class="fav-actions"><button class="btn btn-ghost btn-sm" type="button" data-fill="${id}">Use</button></div>
+        </div>`;
+      }).join('')}
+      ${choices.length ? '' : '<p class="hint">Favourite meals you like and they\'ll show up here.</p>'}`;
+    sheet.showModal();
+  }
+
+  $('#sheet-body').addEventListener('click', (e) => {
+    const fill = e.target.closest('[data-fill]');
+    const suggest = e.target.closest('[data-fill-suggest]');
+    if (!fillTarget || (!fill && !suggest)) return;
+    const d = state.data;
+    const { dayKey, slotKey } = fillTarget;
+    if (fill) {
+      W.assign(d.week, dayKey, W.fitForDay(d.week, dayKey, fill.dataset.fill, d.targets));
+    } else {
+      const temp = { meals: clone(d.week[dayKey]) };
+      P.swapMeal(temp, slotKey, d.targets, d.prefs, d.favourites);
+      if (!temp.meals[slotKey]) return toast(`No ${slotLabel(slotKey).toLowerCase()} recipes match your preferences`);
+      d.week[dayKey][slotKey] = temp.meals[slotKey];
+    }
+    save();
+    sheet.close();
+    renderWeek();
+  });
+
+  function dayStatus(week, dayKey) {
+    const n = W.dayMeals(week, dayKey).length;
+    if (!n) return '';
+    if (n < SLOTS.length) return `<span class="day-status">${SLOTS.length - n} to add</span>`;
+    const dev = P.dayDeviation(W.dayTotals(week, dayKey), state.data.targets);
+    return dev <= P.DAY_TOLERANCE
+      ? '<span class="day-status ok">On target</span>'
+      : `<span class="day-status off">${Math.round(dev * 100)}% off target</span>`;
+  }
+
+  function weekRow(dayKey, slot, meal) {
+    if (!meal) {
+      return `<div class="wk-meal wk-empty">
+        <span class="wk-slot">${slot.label}</span>
+        <button class="btn btn-link btn-sm" type="button" data-wk-fill="${slot.key}">+ Add</button>
+      </div>`;
+    }
+    const r = P.recipeById(meal.id);
+    const allowed = P.recipeAllowed(r, state.data.prefs);
+    return `<details class="wk-meal">
+      <summary>
+        <span class="wk-slot">${slot.label}</span>
+        <span class="wk-name">${esc(r.name)}${r.batch && meal.pieces ? ` <small>· ${esc(piecesText(r.batch, meal.pieces))}</small>` : ''}</span>
+        <span class="wk-kcal">${r0(meal.macros.kcal)} kcal</span>
+      </summary>
+      <div class="wk-body">
+        <div class="chips">${chips(meal.macros)}</div>
+        ${allowed ? '' : '<p class="hint warn-text">This meal doesn\'t match your current preferences.</p>'}
+        ${recipeBody(r, meal)}
+        <div class="wk-actions">
+          <button class="btn btn-link btn-sm" type="button" data-wk-fill="${slot.key}">${ICONS.swap} Change</button>
+          <button class="btn btn-link btn-sm" type="button" data-wk-remove="${slot.key}">${ICONS.close} Remove</button>
+        </div>
+      </div>
+    </details>`;
+  }
+
+  function renderWeek() {
+    const { week, targets: t } = state.data;
+    const all = W.weekMeals(week);
+    const head = `<div class="card week-head">
+      <p class="hint">Tap ${ICONS.calendar} on a meal in your plan or favourites to put it on days of the week, or fill a gap below.</p>
+      ${all.length ? `<div class="day-links">
+        <button class="btn btn-link btn-sm" type="button" data-week-cart>+ Add week to cart (${all.length} meal${all.length > 1 ? 's' : ''})</button>
+        <button class="btn btn-link btn-sm" type="button" data-week-clear>Clear week</button>
+      </div>` : ''}
+    </div>`;
+    const days = W.DAYS.map((day) => {
+      const n = W.dayMeals(week, day.key).length;
+      const tot = W.dayTotals(week, day.key);
+      return `<article class="card week-day${isToday(day.key) ? ' today' : ''}" data-day="${day.key}">
+        <div class="week-day-head">
+          <h2>${day.label}${isToday(day.key) ? ' <span class="today-tag">Today</span>' : ''}</h2>
+          ${dayStatus(week, day.key)}
+        </div>
+        ${n ? `<p class="day-kcal"><b>${r0(tot.kcal).toLocaleString()}</b> / ${r0(t.kcal).toLocaleString()} kcal · P ${r0(tot.p)} · C ${r0(tot.c)} · F ${r0(tot.f)} g</p>` : ''}
+        ${SLOTS.map((s) => weekRow(day.key, s, week[day.key][s.key])).join('')}
+        ${n ? `<div class="meal-actions">
+          <button class="btn" type="button" data-day-cart>${ICONS.cart} Cart</button>
+          <button class="btn" type="button" data-day-plan>Open in Plan</button>
+          <button class="btn" type="button" data-day-clear>Clear</button>
+        </div>` : ''}
+      </article>`;
+    }).join('');
+    $('#week').innerHTML = head + days;
+  }
+
+  $('#week').addEventListener('click', (e) => {
+    const d = state.data;
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const dayEl = btn.closest('[data-day]');
+    const dayKey = dayEl && dayEl.dataset.day;
+    const undoable = (msg) => {
+      const previous = clone(d.week);
+      return () => toast(msg, { label: 'Undo', run: () => { d.week = previous; save(); renderWeek(); } });
+    };
+    if (btn.dataset.wkFill) {
+      openSlotPicker(dayKey, btn.dataset.wkFill);
+    } else if (btn.dataset.wkRemove) {
+      const done = undoable(`${slotLabel(btn.dataset.wkRemove)} removed from ${W.dayLabel(dayKey)}`);
+      d.week[dayKey][btn.dataset.wkRemove] = null;
+      save(); renderWeek(); done();
+    } else if (btn.hasAttribute('data-day-clear')) {
+      const done = undoable(`${W.dayLabel(dayKey)} cleared`);
+      d.week[dayKey] = W.emptyDay();
+      save(); renderWeek(); done();
+    } else if (btn.hasAttribute('data-week-clear')) {
+      const done = undoable('Week cleared');
+      d.week = W.emptyWeek();
+      save(); renderWeek(); done();
+    } else if (btn.hasAttribute('data-day-cart')) {
+      addToCart(W.dayMeals(d.week, dayKey));
+    } else if (btn.hasAttribute('data-week-cart')) {
+      addToCart(W.weekMeals(d.week));
+    } else if (btn.hasAttribute('data-day-plan')) {
+      // Load this day's meals into the Plan view; empty slots keep the plan's meal.
+      const previous = clone(d.plan);
+      SLOTS.forEach((s) => { if (d.week[dayKey][s.key]) d.plan.meals[s.key] = clone(d.week[dayKey][s.key]); });
+      d.plan.history = {};
+      save();
+      renderPlan();
+      show('plan');
+      toast(`${W.dayLabel(dayKey)} opened in Plan`, { label: 'Undo', run: () => { d.plan = previous; save(); renderPlan(); } });
+    }
+  });
 
   // ---------- Shopping ----------
   const money = (n) => n.toLocaleString('en-AU', { style: 'currency', currency: 'AUD' });
@@ -499,6 +780,16 @@
 
   const buyText = (it) => `Buy ${it.packs} × ${S.PACKS[it.food].label} · need ${S.formatQty(it.food, it.need)}`;
 
+  // Batch snacks are bought and cooked as whole batches that last several days.
+  function batchNote(cart) {
+    const plan = S.batchPlan(cart);
+    if (!plan.length) return '';
+    return `<div class="batch-note">${plan.map((b) => {
+      const r = P.recipeById(b.recipeId);
+      return `<p><b>${esc(r.name)}:</b> make ${b.batches} batch${b.batches > 1 ? 'es' : ''} (${b.batches * b.makes} ${esc(r.batch.many)}) for the ${esc(piecesText(r.batch, b.pieces))} you'll eat.</p>`;
+    }).join('')}</div>`;
+  }
+
   function renderCartBuilder() {
     const cart = state.data.cart;
     if (!cart.entries.length) {
@@ -512,10 +803,11 @@
     const home = all.filter((it) => cart.have.includes(it.food));
     const entries = cart.entries.map((e) => {
       const r = P.recipeById(e.recipeId);
+      const portion = e.pieces && r.batch ? `${esc(piecesText(r.batch, e.pieces))} each time · ${e.kcal} kcal` : `${e.kcal} kcal per serve`;
       return `<div class="cart-row">
         <div class="fav-main">
           <p class="fav-name">${esc(r.name)}</p>
-          <p class="fav-meta">${slotLabel(r.slot)} · ${e.kcal} kcal per serve</p>
+          <p class="fav-meta">${slotLabel(r.slot)} · ${portion}</p>
         </div>
         <div class="stepper" role="group" aria-label="Times to eat ${esc(r.name)}">
           <button type="button" data-dec="${e.key}" aria-label="One fewer">${ICONS.minus}</button>
@@ -539,6 +831,7 @@
         <div class="card-head"><h2>Meals</h2><button class="btn btn-link btn-sm" type="button" data-act="clear">Clear</button></div>
         <p class="hint">How many times will you eat each meal? Quantities below multiply automatically.</p>
         ${entries}
+        ${batchNote(cart)}
       </div>
       <div class="card">
         <div class="card-head"><h2>Shopping list</h2><span class="hint">${buy.length} to buy · ${home.length} at home</span></div>

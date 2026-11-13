@@ -57,10 +57,19 @@
           <button class="btn btn-ghost" id="btn-new-plan" type="button">New plan</button>
         </div>
         <div class="bars" id="sum-bars"></div>
-        <button class="btn btn-link btn-sm day-cart" id="btn-day-cart" type="button">+ Add whole day to cart</button>
+        <div class="day-links">
+          <button class="btn btn-link btn-sm" id="btn-day-cart" type="button">+ Add whole day to cart</button>
+          <button class="btn btn-link btn-sm" id="btn-day-week" type="button">+ Add whole day to week</button>
+        </div>
       </div>
       <div id="meals"></div>
       <p class="fineprint">Nutrition values are estimates. Amounts are rounded to practical portions, so totals may differ slightly from your targets. Always check product labels for allergens.</p>
+    </section>
+
+    <!-- Week calendar -->
+    <section id="view-week" class="view" hidden>
+      <h1 class="view-title">Week</h1>
+      <div id="week"></div>
     </section>
 
     <!-- Favourites -->
@@ -191,6 +200,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10" /></svg>
       <span>Plan</span>
     </button>
+    <button type="button" data-view="week">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
+      <span>Week</span>
+    </button>
     <button type="button" data-view="favourites">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
       <span>Favourites</span>
@@ -226,6 +239,7 @@
   <script src="js/recipes.js"></script>
   <script src="js/planner.js"></script>
   <script src="js/packs.js"></script>
+  <script src="js/week.js"></script>
   <script src="js/shopping.js"></script>
   <script src="js/capture.js"></script>
   <script src="js/vendor/supabase-2.45.4.min.js"></script>

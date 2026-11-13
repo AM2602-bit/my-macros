@@ -1,6 +1,6 @@
 // Offline support: serve the app shell from cache, refresh it in the background.
 // Bump VERSION whenever app files change so phones pick up the update.
-const VERSION = 'mm-v17';
+const VERSION = 'mm-v19';
 const SHELL = [
   './',
   'index.html',
@@ -9,6 +9,7 @@ const SHELL = [
   'js/recipes.js',
   'js/planner.js',
   'js/packs.js',
+  'js/week.js',
   'js/shopping.js',
   'js/capture.js',
   'js/vendor/supabase-2.45.4.min.js',

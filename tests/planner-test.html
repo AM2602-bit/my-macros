@@ -1,0 +1,164 @@
+<!doctype html>
+<html><body><pre id="out">running</pre>
+<script src="../js/foods.js"></script>
+<script src="../js/recipes.js"></script>
+<script src="../js/planner.js"></script>
+<script src="../js/packs.js"></script>
+<script src="../js/week.js"></script>
+<script src="../js/shopping.js"></script>
+<script>
+// Planner rules: batch snacks use whole pieces, imported recipes stay within
+// 5% of a single portion factor, and days land within 7% of every macro.
+const L = [];
+const check = (n, ok, x) => L.push((ok ? 'PASS ' : 'FAIL ') + n + (x ? '  ' + x : ''));
+const P = Planner;
+const prefs = P.normalizePrefs({});
+const KEYS = ['kcal', 'p', 'c', 'f'];
+// Daily targets whose snack share (15%) is the given snack.
+const daily = (s) => ({ kcal: s.kcal / 0.15, p: s.p / 0.15, c: s.c / 0.15, f: s.f / 0.15 });
+const pct = (x) => (x * 100).toFixed(1) + '%';
+try {
+  // Data integrity
+  const badFood = [];
+  RECIPES.forEach((r) => r.items.forEach(([f]) => { if (!FOODS[f] || !PACKS[f]) badFood.push(r.id + ':' + f); }));
+  check('every ingredient has a food and a pack', !badFood.length, badFood.slice(0, 5).join(', '));
+  const batches = RECIPES.filter((r) => r.batch);
+  check('batch recipes defined', batches.length >= 30, batches.length + ' batch recipes');
+  check('batch fields valid', batches.every((r) => r.batch.makes >= r.batch.serves && r.batch.serves >= 1 && r.batch.one && r.batch.many));
+  check('no "per ball" leftovers in extras', !RECIPES.some((r) => /amounts are per/.test(r.extras || '')));
+
+  // Targets spread across small to large eaters.
+  const targetsList = [];
+  [1400, 1700, 2000, 2300, 2600, 3000, 3400].forEach((kcal) => {
+    [[0.30, 0.25], [0.25, 0.30], [0.20, 0.30], [0.35, 0.25]].forEach(([pShare, fShare]) => {
+      const p = Math.round((kcal * pShare) / 4);
+      const f = Math.round((kcal * fShare) / 9);
+      const c = Math.round((kcal - p * 4 - f * 9) / 4);
+      targetsList.push({ kcal, p, c, f });
+    });
+  });
+
+  // Batch snacks: whole pieces, full batch listed.
+  let batchOk = true;
+  let batchNote = '';
+  targetsList.forEach((t) => batches.forEach((r) => {
+    const m = P.fitFor(r.id, t);
+    const sameItems = m.items.length === r.items.length && m.items.every((it, i) => it.food === r.items[i][0] && it.g === r.items[i][1]);
+    if (!Number.isInteger(m.pieces) || m.pieces < 1 || m.pieces > r.batch.makes || !sameItems) { batchOk = false; batchNote = r.id; }
+  }));
+  check('batch snacks: whole pieces from the full published batch', batchOk, batchNote);
+
+  // Carrot cake balls: per-piece macros come from the book (113 kcal per ball).
+  const carrot = P.fitFor('apr-carrot-cake-protein-balls', daily({ kcal: 340, p: 21, c: 30, f: 15 }));
+  check('carrot cake balls: 3 balls for a ~340 kcal snack', carrot.pieces === 3 && Math.round(carrot.macros.kcal) === 339, carrot.pieces + ' balls, ' + Math.round(carrot.macros.kcal) + ' kcal');
+  const bites = P.fitFor('may-ham-cheese-pizza-bites', daily({ kcal: 267, p: 16, c: 30, f: 8 }));
+  check('pizza bites: one published serve = 2 bites', bites.pieces === 2 && Math.round(bites.macros.kcal) === 267, bites.pieces + ' bites, ' + Math.round(bites.macros.kcal) + ' kcal');
+
+  // Imported (non-batch) recipes: every ingredient within 5% of the portion factor.
+  const imported = RECIPES.filter((r) => r.source === 'imported' && !r.batch);
+  let worst = { dev: 0 };
+  targetsList.forEach((t) => imported.forEach((r) => {
+    const m = P.fitFor(r.id, t);
+    r.items.forEach(([food, g], i) => {
+      if (FOODS[food].unit) return; // whole eggs, buns etc. round to whole units
+      const got = m.items[i].g;
+      const slack = (got < 10 ? 0.25 : got < 50 ? 0.5 : 2.5) / (g * m.scale);
+      const dev = Math.abs(got / (g * m.scale) - 1) - slack;
+      if (dev > worst.dev) worst = { dev, id: r.id, food, got, base: g, scale: m.scale };
+    });
+  }));
+  check('imported recipes: each ingredient within 5% of the portion', worst.dev <= 0.05 + 1e-9,
+    worst.id ? `worst ${worst.id} ${worst.food} ${worst.got}g vs ${worst.base}g × ${worst.scale} (${pct(worst.dev)} beyond rounding)` : '');
+
+  // Recipes flagged as wrong in the book use calculated macros.
+  const wrong = RECIPES.filter((r) => r.bookWrong);
+  check('book-wrong recipes flagged', wrong.length === 10, wrong.length + ' flagged');
+  const w = P.fitFor('jul-easy-egg-fried-rice', { kcal: 1220, p: 63, c: 180, f: 27 });
+  check('egg fried rice uses calculated macros, not the book’s 29 g fat', w.macros.f < 12, 'fat ' + w.macros.f.toFixed(1) + ' g');
+
+  // Whole days within 7% on every macro.
+  const prefSets = [prefs, P.normalizePrefs({ diet: { vegetarian: true }, allergies: [] }), P.normalizePrefs({ allergies: ['gluten', 'dairy'] })];
+  const names = ['no restrictions', 'vegetarian', 'gluten & dairy free'];
+  prefSets.forEach((pr, i) => {
+    let within = 0;
+    let max = 0;
+    let worstT = null;
+    const runs = 3;
+    // Vegetarian days can't reach very high protein (35% of energy at 2,600+ kcal) from the vegetarian recipes.
+    const list = i === 1 ? targetsList.filter((t) => t.p * 4 <= t.kcal * 0.3) : targetsList;
+    list.forEach((t) => {
+      for (let k = 0; k < runs; k++) {
+        const plan = P.generateDay(t, pr, []);
+        const dev = P.dayDeviation(P.dayTotals(plan), t);
+        if (dev <= P.DAY_TOLERANCE + 1e-9) within++;
+        if (dev > max) { max = dev; worstT = t; }
+      }
+    });
+    const total = list.length * runs;
+    check(`days within 7% (${names[i]})`, within === total,
+      `${within}/${total} days, worst ${pct(max)}` + (max > P.DAY_TOLERANCE ? ' at ' + JSON.stringify(worstT) : ''));
+  });
+
+  // Swapping a meal keeps the day balanced.
+  let swapWithin = 0;
+  const t0 = { kcal: 2200, p: 165, c: 220, f: 73 };
+  const plan = P.generateDay(t0, prefs, []);
+  for (let k = 0; k < 40; k++) {
+    P.swapMeal(plan, ['breakfast', 'lunch', 'snack', 'dinner'][k % 4], t0, prefs, []);
+    if (P.dayDeviation(P.dayTotals(plan), t0) <= 0.10) swapWithin++;
+  }
+  check('swaps keep the day within 10%', swapWithin >= 34, swapWithin + '/40');
+
+  // Shopping: one batch covers several days of a batch snack.
+  const cart = Shopping.emptyCart();
+  const snack = P.fitFor('apr-carrot-cake-protein-balls', daily({ kcal: 340, p: 21, c: 30, f: 15 })); // 3 balls
+  const e = Shopping.addMeal(cart, snack);
+  e.times = 4; // 12 balls = 1 batch
+  let need = Object.fromEntries(Shopping.aggregate(cart).map((it) => [it.food, it.need]));
+  check('4 snacks of 3 balls = one batch of 12', need.oats === 120 && need.carrot === 80, 'oats ' + need.oats);
+  e.times = 5; // 15 balls = 2 batches
+  need = Object.fromEntries(Shopping.aggregate(cart).map((it) => [it.food, it.need]));
+  check('5 snacks of 3 balls = two batches', need.oats === 240, 'oats ' + need.oats);
+  check('batch cart entry survives sanitising', Shopping.sanitizeCart(JSON.parse(JSON.stringify(cart)), () => true).entries[0].pieces === 3);
+
+  // Week calendar: meals pinned to days, balanced per day, refit for new targets.
+  const Wk = Week;
+  const wk = Wk.emptyWeek();
+  check('week has 7 days x 4 slots', Wk.DAYS.length === 7 && Object.keys(wk.mon).length === 4);
+  check('today key: Sunday and Monday', Wk.todayKey(new Date(2026, 10, 15)) === 'sun' && Wk.todayKey(new Date(2026, 10, 16)) === 'mon');
+  const dayPlan = P.generateDay(t0, prefs, []);
+  ['breakfast', 'lunch', 'snack', 'dinner'].forEach((s) => Wk.assign(wk, 'tue', dayPlan.meals[s]));
+  check('whole day copied to Tuesday', Wk.isFull(wk, 'tue') && Math.abs(Wk.dayTotals(wk, 'tue').kcal - P.dayTotals(dayPlan).kcal) < 1e-6);
+  const prev = Wk.assign(wk, 'tue', Wk.fitForDay(wk, 'tue', 'apr-carrot-cake-protein-balls', t0));
+  check('assign returns replaced meal', prev && prev.id === dayPlan.meals.snack.id);
+  check('batch snack keeps whole pieces in the week', Number.isInteger(wk.tue.snack.pieces) && wk.tue.snack.makes === 12);
+  check('assigned meal is a copy', wk.tue.lunch !== dayPlan.meals.lunch);
+  // Fill a day one recipe at a time; the later meals balance the day.
+  const ids = { breakfast: dayPlan.meals.breakfast.id, lunch: dayPlan.meals.lunch.id, snack: dayPlan.meals.snack.id, dinner: dayPlan.meals.dinner.id };
+  Object.keys(ids).forEach((s) => Wk.assign(wk, 'fri', Wk.fitForDay(wk, 'fri', ids[s], t0)));
+  check('meal-by-meal day lands near target', P.dayDeviation(Wk.dayTotals(wk, 'fri'), t0) <= 0.10, pct(P.dayDeviation(Wk.dayTotals(wk, 'fri'), t0)));
+  check('week meals / day meals', Wk.weekMeals(wk).length === 8 && Wk.dayMeals(wk, 'mon').length === 0);
+  // Saved data round trip; bad entries dropped.
+  const saved = JSON.parse(JSON.stringify(wk));
+  saved.wed = { breakfast: { id: 'no-such-recipe', items: [] } };
+  saved.thu = { lunch: dayPlan.meals.breakfast }; // breakfast recipe in the lunch slot
+  const clean = Wk.sanitizeWeek(saved, (m) => !!P.recipeById(m.id));
+  check('sanitize keeps good meals, drops bad', Wk.weekMeals(clean).length === 8 && !clean.wed.breakfast && !clean.thu.lunch);
+  check('sanitize handles missing week', Wk.weekMeals(Wk.sanitizeWeek(null, () => true)).length === 0);
+  // New targets re-fit every pinned meal.
+  const t1 = { kcal: 1600, p: 120, c: 160, f: 53 };
+  Wk.refitWeek(wk, t1);
+  check('refit for new targets', Wk.weekMeals(wk).length === 8 && P.dayDeviation(Wk.dayTotals(wk, 'tue'), t1) <= 0.12,
+    pct(P.dayDeviation(Wk.dayTotals(wk, 'tue'), t1)));
+  // Week to cart: batch snacks on 4 days of 3 balls share one batch.
+  const wk2 = Wk.emptyWeek();
+  ['mon', 'tue', 'wed', 'thu'].forEach((dk) => Wk.assign(wk2, dk, snack));
+  const cart2 = Shopping.emptyCart();
+  Wk.weekMeals(wk2).forEach((m) => Shopping.addMeal(cart2, m));
+  const need2 = Object.fromEntries(Shopping.aggregate(cart2).map((it) => [it.food, it.need]));
+  check('week of snacks to cart = one batch', need2.oats === 120 && Shopping.batchPlan(cart2)[0].batches === 1, 'oats ' + need2.oats);
+} catch (err) {
+  L.push('FAIL threw ' + err.message + '\n' + err.stack);
+}
+document.getElementById('out').textContent = L.join('\n') + '\n' + (L.some((l) => l.startsWith('FAIL')) ? 'SOME FAILED' : 'ALL PASSED');
+</script></body></html>

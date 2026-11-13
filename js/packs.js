@@ -37,6 +37,7 @@ window.PACKS = {
   quinoa:        { size: 1400, label: '500 g bag (≈1.4 kg cooked)',    search: 'quinoa 500g' },
   sweetPotato:   { size: 1000, label: '1 kg (loose)',                  search: 'sweet potato' },
   potato:        { size: 2000, label: '2 kg bag',                      search: 'washed potatoes 2kg' },
+  spudlite:      { size: 2000, label: '2 kg bag',                      search: 'spudlite potatoes' },
   riceCakes:     { size: 125,  label: '125 g pack',                    search: 'rice cakes' },
   granola:       { size: 500,  label: '500 g bag',                     search: 'granola' },
 

@@ -38,6 +38,15 @@
   // units, roughly a few % off per macro) and still be picked.
   // 0.03 keeps daily totals within ~2% of target while letting most recipes rotate in.
   const FIT_TOLERANCE = 0.03;
+  // Imported recipes scale as a whole; each ingredient group may drift at most
+  // this far from the overall portion so the dish stays true to the source.
+  const RECIPE_VARIANCE = 0.05;
+  // A day's totals should land within this of every macro target.
+  const DAY_TOLERANCE = 0.07;
+  const DAY_ATTEMPTS = 30;
+  // Order meals are chosen in: the least flexible (whole snack pieces) first,
+  // so later meals can make up the difference.
+  const PICK_ORDER = ['snack', 'breakfast', 'lunch', 'dinner'];
 
   // Cuisines users can favour, with recipe counts; 'Everyday' (smoothies, oats, snacks) isn't a cuisine.
   const CUISINES = (() => {
@@ -88,13 +97,21 @@
   // Imported recipes keep the macros their source published: each macro is
   // scaled by (published / calculated at the base portion), so the base portion
   // matches the source exactly and other portions scale from it.
+  // Batch recipes list the whole batch, so the published per-serve figures are
+  // multiplied up to the batch. Recipes whose published figures are clearly
+  // wrong (bookWrong) use macros calculated from their ingredients instead.
   const MACRO_ADJUST = {};
   RECIPES.forEach((r) => {
-    if (!r.bookMacros) return;
+    if (!r.bookMacros || r.bookWrong) return;
     const base = macrosOf(r.items.map(([food, g]) => ({ food, g })));
+    const serves = r.batch ? r.batch.serves : 1;
     MACRO_ADJUST[r.id] = {};
-    KEYS.forEach((k) => { MACRO_ADJUST[r.id][k] = base[k] > 0 ? r.bookMacros[k] / base[k] : 1; });
+    KEYS.forEach((k) => { MACRO_ADJUST[r.id][k] = base[k] > 0 ? (r.bookMacros[k] * serves) / base[k] : 1; });
   });
+
+  // Imported recipes are scaled as a whole (with a little leeway per group);
+  // app recipes scale their protein, carb and fat groups independently.
+  const isProportional = (recipe) => recipe.source === 'imported';
 
   function adjustMacros(recipe, m) {
     const a = MACRO_ADJUST[recipe.id];
@@ -142,13 +159,56 @@
     return s;
   }
 
-  function roundAmount(food, g) {
+  // Scale the whole recipe by one factor m, then let each of the protein, carb
+  // and fat groups drift up to RECIPE_VARIANCE from m to close the gap.
+  function solveProportional(recipe, target) {
+    const totals = roleTotals(recipe);
+    const roles = Object.keys(totals);
+    const t = {};
+    KEYS.forEach((k) => { t[k] = Math.max(target[k], 1); });
+    const w = (k) => WEIGHTS[k] / (t[k] * t[k]);
+
+    let num = 0;
+    let den = 0;
+    KEYS.forEach((k) => {
+      let all = 0;
+      roles.forEach((r) => { all += totals[r][k]; });
+      num += w(k) * all * target[k];
+      den += w(k) * all * all;
+    });
+    const m = Math.min(SCALE_MAX, Math.max(SCALE_MIN, den > 0 ? num / den : 1));
+    const s = {};
+    roles.forEach((r) => { s[r] = m; });
+    const lo = m * (1 - RECIPE_VARIANCE);
+    const hi = m * (1 + RECIPE_VARIANCE);
+    const free = roles.filter((r) => r !== 'v');
+
+    for (let iter = 0; iter < 30; iter++) {
+      free.forEach((r) => {
+        let n = 0;
+        let d = 0;
+        KEYS.forEach((k) => {
+          let rest = 0;
+          roles.forEach((o) => { if (o !== r) rest += s[o] * totals[o][k]; });
+          n += w(k) * totals[r][k] * (target[k] - rest);
+          d += w(k) * totals[r][k] * totals[r][k];
+        });
+        if (d > 0) s[r] = Math.min(hi, Math.max(lo, n / d));
+      });
+    }
+    s.m = m;
+    return s;
+  }
+
+  // fine: whole grams below 50 g, so small amounts stay within the recipe variance.
+  function roundAmount(food, g, fine) {
     const n = FOODS[food];
     if (n.unit) {
       const count = Math.max(n.unit.step, Math.round(g / n.unit.g / n.unit.step) * n.unit.step);
       return count * n.unit.g;
     }
-    if (g < 20) return Math.max(1, Math.round(g));
+    if (fine && g < 10) return Math.max(0.5, Math.round(g * 2) / 2);
+    if (g < (fine ? 50 : 20)) return Math.max(1, Math.round(g));
     return Math.round(g / 5) * 5;
   }
 
@@ -161,7 +221,45 @@
     return e;
   }
 
+  // Most pieces one snack may use: two published serves, at least 3 pieces.
+  const maxPieces = (b) => Math.min(b.makes, Math.max(3, Math.ceil((2 * b.makes) / b.serves)));
+
+  // Batch recipes are made exactly as published; the meal is a whole number of
+  // pieces from the batch. items stay the full batch (what you cook and buy).
+  function fitBatch(recipe, target) {
+    const b = recipe.batch;
+    const items = recipe.items.map(([food, g]) => ({ food, g }));
+    const batchMacros = adjustMacros(recipe, macrosOf(items));
+    let best = null;
+    for (let n = 1; n <= maxPieces(b); n++) {
+      const macros = {};
+      KEYS.forEach((k) => { macros[k] = (batchMacros[k] * n) / b.makes; });
+      const error = errorOf(macros, target);
+      if (!best || error < best.error) best = { id: recipe.id, items, pieces: n, makes: b.makes, macros, error };
+    }
+    return best;
+  }
+
+  // Round an imported recipe's amount, stepping back toward the recipe's own
+  // proportion (centre) if rounding would push it past RECIPE_VARIANCE.
+  function roundWithin(food, g, centre) {
+    let r = roundAmount(food, g, true);
+    if (FOODS[food].unit) return r;
+    const step = r < 10 ? 0.5 : r < 50 ? 1 : 5;
+    let c = r;
+    if (r < centre * (1 - RECIPE_VARIANCE)) c = r + step;
+    else if (r > centre * (1 + RECIPE_VARIANCE)) c = r - step;
+    return Math.abs(c - centre) < Math.abs(r - centre) ? c : r;
+  }
+
   function fitRecipe(recipe, target) {
+    if (recipe.batch) return fitBatch(recipe, target);
+    if (isProportional(recipe)) {
+      const s = solveProportional(recipe, target);
+      const items = recipe.items.map(([food, g, role]) => ({ food, g: roundWithin(food, g * s[role], g * s.m) }));
+      const macros = adjustMacros(recipe, macrosOf(items));
+      return { id: recipe.id, items, scale: Math.round(s.m * 1000) / 1000, macros, error: errorOf(macros, target) };
+    }
     const s = solveScales(recipe, target);
     const items = recipe.items.map(([food, g, role]) => ({
       food,
@@ -169,6 +267,33 @@
     }));
     const macros = adjustMacros(recipe, macrosOf(items));
     return { id: recipe.id, items, macros, error: errorOf(macros, target) };
+  }
+
+  const sumMacros = (meals) => {
+    const t = { kcal: 0, p: 0, c: 0, f: 0 };
+    meals.forEach((m) => { if (m) KEYS.forEach((k) => { t[k] += m.macros[k]; }); });
+    return t;
+  };
+
+  // Largest relative miss across the four macros, e.g. 0.05 = 5% off.
+  function dayDeviation(totals, targets) {
+    return Math.max(...KEYS.map((k) => Math.abs(totals[k] - targets[k]) / Math.max(targets[k], 1)));
+  }
+
+  // What a meal should provide so the day lands on target: its share of what the
+  // already-chosen meals leave over, kept within a sensible range of its usual share.
+  function balancedTarget(targets, slotKey, chosen) {
+    const slot = SLOTS.find((s) => s.key === slotKey);
+    const others = SLOTS.filter((s) => s.key !== slotKey && chosen[s.key]);
+    const freeShare = 1 - others.reduce((a, s) => a + s.share, 0);
+    const used = sumMacros(others.map((s) => chosen[s.key]));
+    const out = {};
+    KEYS.forEach((k) => {
+      const usual = targets[k] * slot.share;
+      const want = ((targets[k] - used[k]) * slot.share) / Math.max(freeShare, slot.share);
+      out[k] = Math.min(usual * 1.6, Math.max(usual * 0.5, want));
+    });
+    return out;
   }
 
   function slotTarget(targets, share) {
@@ -183,9 +308,8 @@
   }
 
   // Pick at random among recipes that fit nearly as well as the best one,
-  // so plans vary between days.
-  function pickMeal(slot, targets, prefs, favourites, avoid) {
-    const target = slotTarget(targets, slot.share);
+  // so plans vary between days. target is what this meal should provide.
+  function pickMeal(slot, target, prefs, favourites, avoid) {
     const allowed = RECIPES.filter((r) => r.slot === slot.key && recipeAllowed(r, prefs));
     if (!allowed.length) return null;
     // Avoid recently shown recipes, relaxing that if it would leave nothing.
@@ -211,9 +335,23 @@
     return h;
   }
 
+  // Choose meals in PICK_ORDER, each fitted to what the earlier ones leave over.
+  // Retries (picks are random) until the day is within DAY_TOLERANCE on every
+  // macro, keeping the closest day if none gets there.
   function generateDay(targets, prefs, favourites) {
+    let best = null;
+    for (let attempt = 0; attempt < DAY_ATTEMPTS; attempt++) {
+      const meals = {};
+      PICK_ORDER.forEach((key) => {
+        const slot = SLOTS.find((s) => s.key === key);
+        meals[key] = pickMeal(slot, balancedTarget(targets, key, meals), prefs, favourites || [], []);
+      });
+      const dev = dayDeviation(sumMacros(Object.values(meals)), targets);
+      if (!best || dev < best.dev) best = { meals, dev };
+      if (dev <= DAY_TOLERANCE) break;
+    }
     const meals = {};
-    SLOTS.forEach((slot) => { meals[slot.key] = pickMeal(slot, targets, prefs, favourites || [], []); });
+    SLOTS.forEach((s) => { meals[s.key] = best.meals[s.key]; });
     return { createdAt: new Date().toISOString(), meals, history: emptyHistory() };
   }
 
@@ -231,7 +369,7 @@
     const recent = (plan.history && plan.history[slotKey] || []).slice(-2).map((m) => m.id);
     const avoid = [current && current.id].concat(recent).filter(Boolean);
     pushHistory(plan, slotKey);
-    plan.meals[slotKey] = pickMeal(slot, targets, prefs, favourites || [], avoid);
+    plan.meals[slotKey] = pickMeal(slot, balancedTarget(targets, slotKey, plan.meals), prefs, favourites || [], avoid);
     return plan;
   }
 
@@ -241,17 +379,19 @@
     return plan;
   }
 
-  // Fit a specific recipe to its meal's share of the targets.
-  function fitFor(recipeId, targets) {
+  // Fit a specific recipe to its meal's share of the targets, or, given a plan,
+  // to what the plan's other meals leave over.
+  function fitFor(recipeId, targets, plan) {
     const recipe = RECIPES.find((r) => r.id === recipeId);
     const slot = SLOTS.find((s) => s.key === recipe.slot);
-    return fitRecipe(recipe, slotTarget(targets, slot.share));
+    const target = plan ? balancedTarget(targets, slot.key, plan.meals) : slotTarget(targets, slot.share);
+    return fitRecipe(recipe, target);
   }
 
   function setMeal(plan, recipeId, targets) {
     const slotKey = RECIPES.find((r) => r.id === recipeId).slot;
     pushHistory(plan, slotKey);
-    plan.meals[slotKey] = fitFor(recipeId, targets);
+    plan.meals[slotKey] = fitFor(recipeId, targets, plan);
     return plan;
   }
 
@@ -264,7 +404,8 @@
       if (plan.history && plan.history[slot.key]) plan.history[slot.key] = plan.history[slot.key].filter(ok);
       const m = plan.meals[slot.key];
       if ((m && !ok(m)) || (!m && RECIPES.some((r) => r.slot === slot.key && recipeAllowed(r, prefs)))) {
-        plan.meals[slot.key] = pickMeal(slot, targets, prefs, favourites || [], []);
+        plan.meals[slot.key] = null;
+        plan.meals[slot.key] = pickMeal(slot, balancedTarget(targets, slot.key, plan.meals), prefs, favourites || [], []);
         changed++;
       }
     });
@@ -272,9 +413,7 @@
   }
 
   function dayTotals(plan) {
-    const t = { kcal: 0, p: 0, c: 0, f: 0 };
-    Object.values(plan.meals).forEach((m) => { if (m) KEYS.forEach((k) => { t[k] += m.macros[k]; }); });
-    return t;
+    return sumMacros(Object.values(plan.meals));
   }
 
   // Mifflin–St Jeor BMR, activity multiplier, then goal-based macro split.
@@ -294,6 +433,6 @@
     recipeById: (id) => RECIPES.find((r) => r.id === id),
     normalizePrefs, recipeAllowed,
     generateDay, swapMeal, undoSwap, setMeal, fitFor, enforcePrefs,
-    dayTotals, calculateTargets,
+    dayTotals, calculateTargets, dayDeviation, DAY_TOLERANCE,
   };
 })();
