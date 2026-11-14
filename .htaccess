@@ -8,6 +8,7 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 AddType application/manifest+json .webmanifest
 
 # Let phones pick up new versions straight away.
-<FilesMatch "^(index\.html|sw\.js|manifest\.webmanifest)$">
+# Scripts and styles too: no-cache still reuses them, after a quick check with the server.
+<FilesMatch "^(index\.html|sw\.js|manifest\.webmanifest)$|\.(js|css)$">
   Header set Cache-Control "no-cache"
 </FilesMatch>
