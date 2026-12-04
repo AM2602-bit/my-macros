@@ -1900,4 +1900,95 @@ window.RECIPES = [
     extras: '5 ml vanilla essence, 1 g salt, 2 g flaked sea salt',
     steps: ['Blend the cottage cheese, powdered peanut butter, syrup and vanilla until smooth, then stir in the salt.', 'Mix in the oat flour to a soft dough and roll into balls.', 'Freeze 30 minutes until firm.', 'Dip halfway into melted chocolate, sprinkle with sea salt and chill until set.'],
   },
+
+  // ---------- Eat For Health (NHMRC) recipes ----------
+  // eatforhealth.gov.au, licensed CC BY 4.0. Adapted: per-serve metric amounts and
+  // methods in our own words, so the credit must read "Based on material provided by
+  // the National Health and Medical Research Council" (shown by the app via `credit`).
+  // bookMacros = the site's per-serve nutrition panel (kJ converted to kcal).
+  {
+    id: 'efh-chicken-vegie-pie', slot: 'dinner', cuisine: 'Modern Australian', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/chicken-and-vegie-pie', bookMacros: { kcal: 546, p: 41.7, c: 67.2, f: 7.8 }, bookWrong: true, name: 'Chicken & vegie filo pie', mins: 50,
+    items: [['chicken', 150, 'p'], ['chickenStock', 125, 'v'], ['carrot', 60, 'v'], ['cauliflower', 60, 'v'], ['peas', 30, 'v'], ['cabbage', 25, 'v'], ['milk', 10, 'v'], ['filo', 28, 'c'], ['oliveOil', 2, 'f']],
+    extras: '½ tsp cornflour, 2 tsp dry sherry or white wine (optional), bay leaf, chopped mixed herbs, pepper',
+    steps: ['Heat the oven to 200°C.', 'Gently poach the chicken in the stock with the sherry and bay leaf, covered, for 15–20 minutes.', 'Add the vegetables, cut bite-size, and cook covered for 5 minutes more.', 'Lift the chicken and vegetables into a deep pie dish (discard the bay leaf); slice the chicken if you like.', 'Thicken the poaching liquid with the cornflour mixed into the milk, bring to the boil, add herbs and pepper, and pour over the filling.', 'Layer the filo sheets, spraying every second sheet with oil, scrunch over the top, spray lightly and bake until crisp and golden.'],
+  },
+  {
+    id: 'efh-easy-beef-hotpot', slot: 'dinner', cuisine: 'Modern Australian', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/easy-beef-hotpot', bookMacros: { kcal: 414, p: 50.4, c: 16.9, f: 17.8 }, bookWrong: true, name: 'Easy beef & vegie hotpot', mins: 135,
+    items: [['beefChuck', 165, 'p'], ['plainFlour', 4, 'c'], ['cannedTomato', 67, 'v'], ['onion', 50, 'v'], ['garlic', 1, 'v'], ['celery', 25, 'v'], ['carrot', 50, 'v'], ['turnip', 25, 'v'], ['potato', 75, 'c'], ['redWine', 42, 'v']],
+    extras: 'Paprika (use stock instead of wine if you prefer)',
+    steps: ['Heat the oven to 180°C.', 'Toss the cubed beef with the flour and paprika (a bag works well) and tip into a heavy casserole dish.', 'Add the tomatoes, sliced onion, garlic, celery, thick carrot slices and big chunks of turnip and potato, pour in the wine and stir.', 'Press baking paper onto the surface, cover tightly and bake for 2 hours without lifting the lid.', 'Check the beef is tender and season; give it longer if needed.'],
+  },
+  {
+    id: 'efh-fast-fish-medley', slot: 'dinner', cuisine: 'Mediterranean', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/fast-fish-medley', bookMacros: { kcal: 382, p: 33.7, c: 43.3, f: 4.8 }, name: 'Fast fish, rice & tomato medley', mins: 32,
+    items: [['whiteRice', 140, 'c'], ['oliveOil', 1, 'f'], ['onion', 20, 'v'], ['garlic', 1, 'v'], ['cannedTomato', 100, 'v'], ['capsicum', 40, 'v'], ['peas', 35, 'v'], ['cod', 88, 'p'], ['prawns', 25, 'p'], ['spinach', 50, 'v']],
+    extras: '1 fresh red chilli, splash of wine (optional), dried herbs. The original uses scallops; prawns work too, or leave them out.',
+    steps: ['Cook the rice.', 'Soften the onion and garlic in the oil, then add the tomatoes, chopped chilli and wine and simmer 5 minutes.', 'Stir in the rice, diced capsicum, peas, bite-size fish and prawns; cover and cook about 5 minutes until the fish is done.', 'Stir through the spinach until wilted.'],
+  },
+  {
+    id: 'efh-tuna-avocado-salad', slot: 'lunch', cuisine: 'Mediterranean', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/tuna-and-avocado-salad', bookMacros: { kcal: 257, p: 22.6, c: 10.8, f: 7.0 }, bookWrong: true, name: 'Tuna, white bean & avocado salad', mins: 10,
+    items: [['tuna', 79, 'p'], ['cannellini', 45, 'c'], ['tomato', 38, 'v'], ['avocado', 40, 'f'], ['lemon', 6, 'v'], ['naturalYoghurt', 10, 'v']],
+    extras: 'Grated lemon rind, chopped basil, cracked pepper',
+    steps: ['Gently fold the drained tuna and beans with the chopped tomato and avocado.', 'Mix the lemon juice, rind, basil, yoghurt and pepper into a dressing and pour over.', 'Good in a pita pocket, a wholemeal roll or on a jacket potato.'],
+  },
+  {
+    id: 'efh-vegie-lasagne', slot: 'dinner', cuisine: 'Italian', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/vegie-lasagne', bookMacros: { kcal: 517, p: 32.1, c: 49.4, f: 18.2 }, bookWrong: true, name: 'Pumpkin, spinach & ricotta lasagne', mins: 55,
+    items: [['pumpkin', 83, 'c'], ['spinach', 70, 'v'], ['ricottaLight', 83, 'p'], ['springOnion', 15, 'v'], ['dryPasta', 32, 'c'], ['napoletana', 71, 'v'], ['eggWash', 17, 'f'], ['plainFlour', 4, 'c'], ['milk', 83, 'v'], ['parmesan', 8, 'f']],
+    extras: 'Instant lasagne sheets (2 per serve), chopped parsley, pepper, nutmeg',
+    steps: ['Heat the oven to 180°C. Steam the sliced pumpkin for 3 minutes and let it cool.', 'Wilt the spinach in boiling water, squeeze dry, then mix with the ricotta, spring onion and parsley.', 'Soften the lasagne sheets in hot water. In a baking dish, layer sheets, pumpkin, pasta sauce and the ricotta mix three times, finishing with sheets.', 'For the topping, whisk the egg into the flour, whisk in the milk and stir over the heat until it boils and thickens; season with pepper and nutmeg.', 'Pour the topping over, scatter with parmesan and bake 30 minutes until golden.'],
+  },
+  {
+    id: 'efh-easy-mince-toast', slot: 'lunch', cuisine: 'Modern Australian', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/easy-mince-ideas', name: 'Easy savoury mince on toast', mins: 30,
+    items: [['beefMince', 83, 'p'], ['oliveOil', 1.5, 'f'], ['onion', 13, 'v'], ['carrot', 20, 'v'], ['celery', 10, 'v'], ['garlic', 1, 'v'], ['tomatoPaste', 3, 'v'], ['beefStock', 31, 'v'], ['bread', 80, 'c'], ['mustard', 5, 'v']],
+    extras: 'Dash of worcestershire sauce, chopped parsley',
+    steps: ['Fry the chopped onion, carrot and celery in the oil for a few minutes, then add the garlic until fragrant.', 'Add the mince and brown it, breaking it up finely with a wooden spoon.', 'Add the stock, tomato paste and worcestershire, bring to the boil, then cover and simmer on low for about 20 minutes.', 'Stir the mustard through and pile onto toast; scatter with parsley.'],
+  },
+  {
+    id: 'efh-chickpea-couscous-salad', slot: 'lunch', cuisine: 'Middle Eastern', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/chickpea-and-couscous-salad', bookMacros: { kcal: 143, p: 6.2, c: 19.0, f: 3.8 }, bookWrong: true, name: 'Chickpea, orange & couscous salad', mins: 14,
+    items: [['chickenStock', 47, 'v'], ['couscous', 108, 'c'], ['chickpeas', 31, 'p'], ['tomato', 56, 'v'], ['springOnion', 4, 'v'], ['orangeJuice', 19, 'v'], ['oliveOil', 2.3, 'f']],
+    extras: 'Ground cumin or curry powder, chopped parsley, grated lemon or orange rind (use vegetable stock for vegetarian)',
+    steps: ['Bring the stock to the boil with the cumin, take off the heat and stir in the couscous.', 'Cover and leave 5 minutes until the stock is absorbed, then fluff with a fork.', 'Mix in the chickpeas, diced tomato, parsley, spring onion, rind, orange juice and oil.', 'Serve warm or cold.'],
+  },
+  {
+    id: 'efh-vegie-curry', slot: 'dinner', cuisine: 'Thai', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/vegie-curry', bookMacros: { kcal: 434, p: 10.2, c: 66.2, f: 12.3 }, name: 'Vegie coconut curry with rice', mins: 70,
+    items: [['whiteRice', 185, 'c'], ['eggplant', 50, 'v'], ['oliveOil', 3, 'f'], ['garlic', 2, 'v'], ['ginger', 2, 'v'], ['onion', 25, 'v'], ['redCurryPaste', 8, 'v'], ['potato', 50, 'c'], ['carrot', 33, 'v'], ['pumpkin', 100, 'c'], ['capsicum', 27, 'v'], ['cauliflower', 15, 'v'], ['cannedTomato', 67, 'v'], ['coconutMilk', 42, 'f']],
+    extras: 'Salt (for the eggplant), chopped basil or oregano',
+    steps: ['Cook the rice. Salt the eggplant slices, leave 30 minutes, rinse, pat dry and cube.', 'Gently soften the garlic, ginger and onion in the oil, then stir in the curry paste over low heat.', 'Add all the vegetables and the tomatoes, cover, bring to the boil and simmer until tender (20–40 minutes).', 'Stir in the coconut milk and simmer 5 minutes more, then add the herbs. Serve with the rice.'],
+  },
+  {
+    id: 'efh-fast-vegie-spaghetti', slot: 'dinner', cuisine: 'Italian', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/fast-vegie-spaghetti', bookMacros: { kcal: 632, p: 13.1, c: 38.3, f: 28.3 }, bookWrong: true, name: 'Fast vegie spaghetti', mins: 20,
+    items: [['dryPasta', 100, 'c'], ['oliveOil', 1.8, 'f'], ['onion', 16, 'v'], ['carrot', 16, 'v'], ['celery', 10, 'v'], ['capsicum', 16, 'v'], ['zucchini', 24, 'v'], ['napoletana', 114, 'v'], ['parmesan', 5, 'f']],
+    extras: '',
+    steps: ['Cook the pasta and drain.', 'Soften the sliced onion in the oil, then add the carrot, celery, capsicum and zucchini; cover and cook on low for 5–7 minutes.', 'Add the pasta sauce and heat through.', 'Spoon over the pasta and sprinkle with parmesan.'],
+  },
+  {
+    id: 'efh-minestrone', slot: 'lunch', cuisine: 'Italian', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/hearty-minestrone-soup', bookMacros: { kcal: 143, p: 10.1, c: 20.7, f: 0.7 }, bookWrong: true, name: 'Hearty minestrone soup', mins: 35,
+    items: [['onion', 25, 'v'], ['garlic', 1, 'v'], ['cannedTomato', 67, 'v'], ['carrot', 20, 'v'], ['celery', 25, 'v'], ['parsnip', 30, 'v'], ['tomatoPaste', 3, 'v'], ['beefStock', 167, 'v'], ['dryPasta', 15, 'c'], ['cabbage', 15, 'v'], ['fourBeanMix', 30, 'p']],
+    extras: 'Bay leaf, 85 ml water per serve. Brussels sprouts can replace the cabbage.',
+    steps: ['Soften the onion and garlic in a large pot with a splash of water.', 'Add the tomatoes, diced carrot, celery and parsnip, tomato paste, bay leaf, stock and water and bring to the boil.', 'Add the small pasta and simmer about 15 minutes until tender.', 'Add the sliced cabbage and the rinsed beans and cook 5 minutes more.'],
+  },
+  {
+    id: 'efh-vegie-lentil-soup', slot: 'lunch', cuisine: 'Everyday', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/vegie-lentil-soup', bookMacros: { kcal: 123, p: 10.4, c: 16.1, f: 0.8 }, bookWrong: true, name: 'Vegie & red lentil soup', mins: 45,
+    items: [['onion', 38, 'v'], ['garlic', 1, 'v'], ['carrot', 30, 'v'], ['potato', 38, 'c'], ['parsnip', 45, 'v'], ['celery', 15, 'v'], ['redLentils', 31, 'p'], ['chickenStock', 375, 'v'], ['tomatoPaste', 5, 'v']],
+    extras: 'Fresh parsley (water or vegetable stock instead of chicken stock for vegetarian)',
+    steps: ['Soften the onion and garlic in a large pot with a splash of water.', 'Add the diced carrot, potato, parsnip and celery and cook 5 minutes.', 'Stir in the lentils, stock and tomato paste, bring to the boil, then cover and simmer 30–35 minutes, stirring now and then.', 'Stir through the parsley once the lentils are soft.'],
+  },
+  {
+    id: 'efh-carrot-parsnip-muffins', slot: 'snack', cuisine: 'Everyday', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/carrot-and-parsnip-muffins', bookMacros: { kcal: 143, p: 5.3, c: 17.6, f: 5.2 }, name: 'Savoury carrot & parsnip muffins', mins: 40,
+    batch: { makes: 12, serves: 12, one: 'muffin', many: 'muffins' },
+    items: [['wmSrFlour', 160, 'c'], ['srFlour', 112, 'c'], ['carrot', 150, 'v'], ['parsnip', 150, 'v'], ['parmesan', 10, 'f'], ['egg', 100, 'f'], ['oliveOil', 36, 'f'], ['milk', 250, 'v']],
+    extras: '¼ tsp paprika or curry powder, 2 tbsp chopped parsley or basil, oil spray',
+    steps: ['Heat the oven to 190°C and spray a 12-hole muffin tray.', 'Sift both flours into a bowl (tip the husks back in), then fold in the paprika, grated carrot and parsnip, parmesan and herbs.', 'Whisk the eggs, oil and milk, pour into the dry mix and stir until just combined.', 'Spoon into the tray and bake about 25 minutes until golden and firm. Cool on a rack; they freeze well.'],
+  },
+  {
+    id: 'efh-banana-parcels', slot: 'snack', cuisine: 'Modern Australian', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/banana-parcels', bookMacros: { kcal: 122, p: 3.8, c: 23.4, f: 0.7 }, bookWrong: true, name: 'BBQ banana parcels with orange yoghurt', mins: 10,
+    items: [['banana', 120, 'c'], ['passionfruit', 8, 'v'], ['strawberries', 25, 'v'], ['naturalYoghurt', 33, 'p']],
+    extras: 'Grated orange rind, foil',
+    steps: ['Heat the barbecue (or a hot grill plate).', 'Halve the banana lengthways onto a double square of foil, add half the passionfruit and fold the foil closed.', 'Cook 5 minutes, then open the parcel and top with sliced strawberry and the rest of the passionfruit.', 'Serve with the yoghurt mixed with orange rind.'],
+  },
+  {
+    id: 'efh-fruit-salad', slot: 'snack', cuisine: 'Everyday', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/all-year-round-fruit-salad', bookMacros: { kcal: 70, p: 1.6, c: 13.4, f: 0.2 }, bookWrong: true, name: 'All-year-round fruit salad', mins: 15,
+    items: [['melon', 53, 'v'], ['banana', 20, 'c'], ['pineapple', 75, 'c'], ['kiwi', 12, 'v'], ['passionfruit', 9, 'v'], ['orangeJuice', 25, 'v']],
+    extras: 'Swap in stone fruit, grapes, mango or strawberries when in season',
+    steps: ['Chop the melon, banana, pineapple and kiwi into a bowl.', 'Stir through the passionfruit pulp and pour the orange juice over (it stops the banana browning).', 'Serve straight away.'],
+  },
 ];

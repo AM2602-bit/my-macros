@@ -71,10 +71,34 @@ try {
     worst.id ? `worst ${worst.id} ${worst.food} ${worst.got}g vs ${worst.base}g × ${worst.scale} (${pct(worst.dev)} beyond rounding)` : '');
 
   // Recipes flagged as wrong in the book use calculated macros.
-  const wrong = RECIPES.filter((r) => r.bookWrong);
+  const wrong = RECIPES.filter((r) => r.bookWrong && !r.id.startsWith('efh-'));
   check('book-wrong recipes flagged', wrong.length === 10, wrong.length + ' flagged');
+  // Eat For Health: flagged when calculated kcal is >15% off, protein >25% off, or the
+  // published kJ doesn't match the published macros (audit 2026-12-04).
+  const efhWrong = RECIPES.filter((r) => r.bookWrong && r.id.startsWith('efh-'));
+  check('Eat For Health recipes flagged', efhWrong.length === 10, efhWrong.length + ' flagged');
+  const noCredit = RECIPES.filter((r) => r.id.startsWith('efh-') && (r.credit !== 'nhmrc' || !r.sourceUrl));
+  check('Eat For Health recipes carry the NHMRC credit and link', !noCredit.length, noCredit.map((r) => r.id).join(', '));
   const w = P.fitFor('jul-easy-egg-fried-rice', { kcal: 1220, p: 63, c: 180, f: 27 });
   check('egg fried rice uses calculated macros, not the book’s 29 g fat', w.macros.f < 12, 'fat ' + w.macros.f.toFixed(1) + ' g');
+
+  // Variety: plans must rotate through a wide range, imported recipes included
+  // (before ACCEPT_ERROR only ~10 of 167 imported recipes were ever picked).
+  {
+    const vt = { kcal: 2200, p: 165, c: 230, f: 70 };
+    const used = new Set();
+    for (let i = 0; i < 200; i++) {
+      const d = P.generateDay(vt, prefs, []);
+      Object.values(d.meals).forEach((m) => { if (m) used.add(m.id); });
+    }
+    const imp = RECIPES.filter((r) => r.source === 'imported' && used.has(r.id)).length;
+    check('variety: 200 days use 150+ recipes', used.size >= 150, used.size + ' recipes');
+    check('variety: imported recipes get picked', imp >= 40, imp + ' imported');
+    let plan = P.generateDay(vt, prefs, []);
+    const seen = [];
+    for (let i = 0; i < 10; i++) { P.swapMeal(plan, 'dinner', vt, prefs, []); seen.push(plan.meals.dinner.id); }
+    check('10 dinner swaps never repeat', new Set(seen).size === 10, new Set(seen).size + ' distinct');
+  }
 
   // Whole days within 7% on every macro.
   const prefSets = [prefs, P.normalizePrefs({ diet: { vegetarian: true }, allergies: [] }), P.normalizePrefs({ allergies: ['gluten', 'dairy'] })];

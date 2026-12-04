@@ -38,6 +38,11 @@
   // units, roughly a few % off per macro) and still be picked.
   // 0.03 keeps daily totals within ~2% of target while letting most recipes rotate in.
   const FIT_TOLERANCE = 0.03;
+  // Any recipe within this error may also be picked, as long as the day can still
+  // land within DAY_TOLERANCE. Without it, imported recipes (which keep their
+  // source's proportions) almost never came close enough to the independently
+  // scaled app recipes to be picked.
+  const ACCEPT_ERROR = 0.15;
   // Imported recipes scale as a whole; each ingredient group may drift at most
   // this far from the overall portion so the dish stays true to the source.
   const RECIPE_VARIANCE = 0.05;
@@ -307,9 +312,12 @@
     return Math.min(liked, 2) + (favourites.includes(recipe.id) ? 1 : 0) + ((prefs.cuisines || []).includes(recipe.cuisine) ? 1 : 0);
   }
 
-  // Pick at random among recipes that fit nearly as well as the best one,
-  // so plans vary between days. target is what this meal should provide.
-  function pickMeal(slot, target, prefs, favourites, avoid) {
+  // Pick at random among recipes that fit nearly as well as the best one, or
+  // that fit well enough (ACCEPT_ERROR) for the rest of the day to make up the
+  // difference, so plans vary between days. target is what this meal should
+  // provide. dayOk(fit), when given, must also pass for the "well enough" ones:
+  // it is used once the other meals are fixed, so the day stays within tolerance.
+  function pickMeal(slot, target, prefs, favourites, avoid, dayOk) {
     const allowed = RECIPES.filter((r) => r.slot === slot.key && recipeAllowed(r, prefs));
     if (!allowed.length) return null;
     // Avoid recently shown recipes, relaxing that if it would leave nothing.
@@ -319,7 +327,8 @@
 
     const fits = pool.map((r) => ({ fit: fitRecipe(r, target), boost: preferenceBoost(r, prefs, favourites) }));
     const best = Math.min(...fits.map((x) => x.fit.error));
-    const good = fits.filter((x) => x.fit.error <= best + FIT_TOLERANCE * (1 + 2 * x.boost));
+    const good = fits.filter((x) => x.fit.error <= best + FIT_TOLERANCE * (1 + 2 * x.boost) ||
+      (x.fit.error <= ACCEPT_ERROR && (!dayOk || dayOk(x.fit))));
     const weights = good.map((x) => 1 + 1.5 * x.boost);
     let r = Math.random() * weights.reduce((a, b) => a + b, 0);
     for (let i = 0; i < good.length; i++) {
@@ -338,13 +347,22 @@
   // Choose meals in PICK_ORDER, each fitted to what the earlier ones leave over.
   // Retries (picks are random) until the day is within DAY_TOLERANCE on every
   // macro, keeping the closest day if none gets there.
+  // dayOk for pickMeal: true when the day, with this fit in slotKey and the
+  // other meals as they are, lands within DAY_TOLERANCE.
+  function dayCheck(targets, meals, slotKey) {
+    const others = SLOTS.filter((s) => s.key !== slotKey).map((s) => meals[s.key]);
+    return (fit) => dayDeviation(sumMacros(others.concat([fit])), targets) <= DAY_TOLERANCE;
+  }
+
   function generateDay(targets, prefs, favourites) {
     let best = null;
+    const last = PICK_ORDER[PICK_ORDER.length - 1];
     for (let attempt = 0; attempt < DAY_ATTEMPTS; attempt++) {
       const meals = {};
       PICK_ORDER.forEach((key) => {
         const slot = SLOTS.find((s) => s.key === key);
-        meals[key] = pickMeal(slot, balancedTarget(targets, key, meals), prefs, favourites || [], []);
+        const ok = key === last ? dayCheck(targets, meals, key) : null;
+        meals[key] = pickMeal(slot, balancedTarget(targets, key, meals), prefs, favourites || [], [], ok);
       });
       const dev = dayDeviation(sumMacros(Object.values(meals)), targets);
       if (!best || dev < best.dev) best = { meals, dev };
@@ -366,10 +384,12 @@
   function swapMeal(plan, slotKey, targets, prefs, favourites) {
     const slot = SLOTS.find((s) => s.key === slotKey);
     const current = plan.meals[slotKey];
-    const recent = (plan.history && plan.history[slotKey] || []).slice(-2).map((m) => m.id);
+    // Don't bring back anything in this slot's swap history (up to HISTORY_MAX).
+    const recent = (plan.history && plan.history[slotKey] || []).map((m) => m.id).reverse();
     const avoid = [current && current.id].concat(recent).filter(Boolean);
     pushHistory(plan, slotKey);
-    plan.meals[slotKey] = pickMeal(slot, balancedTarget(targets, slotKey, plan.meals), prefs, favourites || [], avoid);
+    plan.meals[slotKey] = pickMeal(slot, balancedTarget(targets, slotKey, plan.meals), prefs, favourites || [], avoid,
+      dayCheck(targets, plan.meals, slotKey));
     return plan;
   }
 

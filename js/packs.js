@@ -293,4 +293,19 @@ window.PACKS = {
   caramelTopping: { size: 380, label: '380 g can',                     search: 'nestle top n fill caramel' },
   jalapenos:     { size: 200,  label: '200 g jar',                     search: 'fehlbergs jalapenos' },
   stringCheese:  { size: 160,  label: '8 sticks',                      search: 'bega stringers' },
+
+  // Eat For Health (NHMRC) recipes
+  filo:          { size: 375,  label: '375 g pack (≈20 sheets)',       search: 'filo pastry' },
+  wmSrFlour:     { size: 1000, label: '1 kg bag',                      search: 'wholemeal self raising flour' },
+  ricottaLight:  { size: 500,  label: '500 g tub',                     search: 'light ricotta' },
+  naturalYoghurt: { size: 1000, label: '1 kg tub',                     search: 'natural yoghurt low fat' },
+  cannellini:    { size: 240,  label: '400 g can (240 g drained)',     search: 'cannellini beans can 400g' },
+  fourBeanMix:   { size: 240,  label: '400 g can (240 g drained)',     search: 'four bean mix can 400g' },
+  redLentils:    { size: 500,  label: '500 g bag',                     search: 'red lentils 500g' },
+  cannedTomato:  { size: 400,  label: '400 g can',                     search: 'crushed tomatoes can 400g' },
+  parsnip:       { size: 200,  label: '1 large parsnip',               search: 'parsnip' },
+  turnip:        { size: 200,  label: '1 turnip',                      search: 'turnip' },
+  kiwi:          { size: 75,   label: '1 kiwi fruit',                  search: 'kiwi fruit' },
+  melon:         { size: 1000, label: '½ rockmelon or wedge of watermelon', search: 'rockmelon' },
+  passionfruit:  { size: 20,   label: '1 passionfruit',                search: 'passionfruit' },
 };

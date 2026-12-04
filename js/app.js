@@ -296,15 +296,32 @@
     if (!recipe.bookWrong) return '';
     const b = recipe.batch;
     const per = b && b.makes !== b.serves ? `per serve (${esc(piecesText(b, b.makes / b.serves))})` : b ? `per ${esc(b.one)}` : 'per serve';
+    const what = recipe.sourceUrl ? 'source' : 'book';
     return `<div class="recommended-note">
-      <p><b>Recommended recipe.</b> The book's published macros don't add up for these ingredients, so the figures shown here are calculated from the ingredients.</p>
+      <p><b>Recommended recipe.</b> The ${what}'s published macros don't add up for these ingredients, so the figures shown here are calculated from the ingredients.</p>
       <details class="original">
         <summary>View original</summary>
         <p>As published in the ${esc(recipe.sourceName)}, ${per}:</p>
         <div class="chips">${chips(recipe.bookMacros)}</div>
-        <p class="hint">The ingredients and method are the book's; only the macros differ.</p>
+        <p class="hint">The ingredients and method are the ${what}'s; only the macros differ.</p>
       </details>
     </div>`;
+  }
+
+  // Attribution required by openly licensed sources (e.g. CC BY 4.0).
+  const CREDITS = {
+    nhmrc: {
+      text: 'Based on material provided by the National Health and Medical Research Council',
+      licence: 'CC BY 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    },
+  };
+  function creditNote(recipe) {
+    const c = CREDITS[recipe.credit];
+    if (!c) return '';
+    const link = (url, label) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)}</a>`;
+    const original = recipe.sourceUrl ? ` · ${link(recipe.sourceUrl, 'Original recipe')}` : '';
+    return `<p class="origin-note credit">${esc(c.text)} · ${link(c.licenceUrl, c.licence)}${original}</p>`;
   }
 
   function recipeBody(recipe, meal) {
@@ -314,6 +331,7 @@
     const heading = recipe.batch ? `Make the batch · makes ${recipe.batch.makes} ${esc(recipe.batch.many)}` : 'Ingredients';
     return `<div class="recipe">
         <p class="origin-note">${esc(originText(recipe))}</p>
+        ${creditNote(recipe)}
         ${originalMacros(recipe)}
         ${portionNote(recipe, meal)}
         <h4>${heading}</h4>
