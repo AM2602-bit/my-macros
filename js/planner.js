@@ -363,9 +363,6 @@
     return h;
   }
 
-  // Choose meals in PICK_ORDER, each fitted to what the earlier ones leave over.
-  // Retries (picks are random) until the day is within DAY_TOLERANCE on every
-  // macro, keeping the closest day if none gets there.
   // dayOk for pickMeal: true when the day, with this fit in slotKey and the
   // other meals as they are, lands within DAY_TOLERANCE.
   function dayCheck(targets, meals, slotKey) {
@@ -373,6 +370,75 @@
     return (fit) => dayDeviation(sumMacros(others.concat([fit])), targets) <= DAY_TOLERANCE;
   }
 
+  // Each meal's swap rotation: a shuffled list of the recipes slotVariety counts,
+  // stored on the plan (plan.cycle[slot] = { sig, ids }) so Swap steps forward
+  // and Back steps backward through the same list, wrapping at the ends. It is
+  // rebuilt when targets or preferences change (sig). A current meal
+  // that isn't in the list (e.g. set from favourites) joins it where it is.
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function cycleFor(plan, slotKey, targets, prefs, favourites) {
+    // Favourites aren't part of sig: hearting a recipe shouldn't reshuffle the list.
+    const sig = JSON.stringify([KEYS.map((k) => Math.round(targets[k])), prefs]);
+    plan.cycle = plan.cycle || {};
+    let c = plan.cycle[slotKey];
+    if (!c || c.sig !== sig || !Array.isArray(c.ids) || !c.ids.every((id) => RECIPES.some((r) => r.id === id))) {
+      const slot = SLOTS.find((s) => s.key === slotKey);
+      const allowed = RECIPES.filter((r) => r.slot === slotKey && recipeAllowed(r, prefs));
+      const ids = allowed.length ? candidates(allowed, slotTarget(targets, slot.share), prefs, favourites || []).map((x) => x.fit.id) : [];
+      c = plan.cycle[slotKey] = { sig, ids: shuffle(ids) };
+    }
+    const current = plan.meals[slotKey];
+    if (current && !c.ids.includes(current.id)) c.ids.unshift(current.id);
+    return c;
+  }
+
+  // Where the current meal sits in its rotation: { position (1-based), count }.
+  function cyclePosition(plan, slotKey, targets, prefs, favourites) {
+    const c = cycleFor(plan, slotKey, targets, prefs, favourites);
+    const current = plan.meals[slotKey];
+    return { position: current ? c.ids.indexOf(current.id) + 1 : 0, count: c.ids.length };
+  }
+
+  // Move step (+1 Swap, -1 Back) through the slot's rotation, fitting the new
+  // meal to what the day's other meals leave over.
+  function stepMeal(plan, slotKey, step, targets, prefs, favourites) {
+    const c = cycleFor(plan, slotKey, targets, prefs, favourites);
+    if (!c.ids.length) return plan;
+    const current = plan.meals[slotKey];
+    const i = current ? c.ids.indexOf(current.id) : -1;
+    const next = ((i + step) % c.ids.length + c.ids.length) % c.ids.length;
+    pushHistory(plan, slotKey);
+    plan.meals[slotKey] = fitFor(c.ids[next], targets, plan);
+    rebalance(plan, slotKey, targets);
+    return plan;
+  }
+
+  // A rotation shows every option in turn, so a swapped-in recipe may not suit
+  // the rest of the day. If the day is off target, re-portion the other meals
+  // (same recipes, amounts refitted to what's left) and keep that if it's closer.
+  function rebalance(plan, slotKey, targets) {
+    const dev = (meals) => dayDeviation(sumMacros(SLOTS.map((s) => meals[s.key])), targets);
+    if (dev(plan.meals) <= DAY_TOLERANCE) return;
+    const meals = Object.assign({}, plan.meals);
+    for (let pass = 0; pass < 2; pass++) {
+      PICK_ORDER.forEach((key) => {
+        if (key === slotKey || !meals[key]) return;
+        meals[key] = fitFor(meals[key].id, targets, { meals });
+      });
+    }
+    if (dev(meals) < dev(plan.meals)) Object.assign(plan.meals, meals);
+  }
+
+  // Choose meals in PICK_ORDER, each fitted to what the earlier ones leave over.
+  // Retries (picks are random) until the day is within DAY_TOLERANCE on every
+  // macro, keeping the closest day if none gets there.
   function generateDay(targets, prefs, favourites) {
     let best = null;
     const last = PICK_ORDER[PICK_ORDER.length - 1];
@@ -400,16 +466,14 @@
     if (h.length > HISTORY_MAX) h.shift();
   }
 
+  // Swap = the next recipe in this meal's rotation.
   function swapMeal(plan, slotKey, targets, prefs, favourites) {
-    const slot = SLOTS.find((s) => s.key === slotKey);
-    const current = plan.meals[slotKey];
-    // Don't bring back anything in this slot's swap history (up to HISTORY_MAX).
-    const recent = (plan.history && plan.history[slotKey] || []).map((m) => m.id).reverse();
-    const avoid = [current && current.id].concat(recent).filter(Boolean);
-    pushHistory(plan, slotKey);
-    plan.meals[slotKey] = pickMeal(slot, balancedTarget(targets, slotKey, plan.meals), prefs, favourites || [], avoid,
-      dayCheck(targets, plan.meals, slotKey));
-    return plan;
+    return stepMeal(plan, slotKey, 1, targets, prefs, favourites);
+  }
+
+  // Back = the previous recipe in this meal's rotation.
+  function prevMeal(plan, slotKey, targets, prefs, favourites) {
+    return stepMeal(plan, slotKey, -1, targets, prefs, favourites);
   }
 
   function undoSwap(plan, slotKey) {
@@ -471,7 +535,7 @@
     SLOTS, FOODS, RECIPES, ALLERGENS, CUISINES,
     recipeById: (id) => RECIPES.find((r) => r.id === id),
     normalizePrefs, recipeAllowed,
-    generateDay, swapMeal, undoSwap, setMeal, fitFor, enforcePrefs, slotVariety,
+    generateDay, swapMeal, prevMeal, cyclePosition, undoSwap, setMeal, fitFor, enforcePrefs, slotVariety,
     dayTotals, calculateTargets, dayDeviation, DAY_TOLERANCE,
   };
 })();

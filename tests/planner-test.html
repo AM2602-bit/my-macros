@@ -98,6 +98,26 @@ try {
     const seen = [];
     for (let i = 0; i < 10; i++) { P.swapMeal(plan, 'dinner', vt, prefs, []); seen.push(plan.meals.dinner.id); }
     check('10 dinner swaps never repeat', new Set(seen).size === 10, new Set(seen).size + ' distinct');
+
+    // Swap steps forward through a fixed rotation, Back steps backward, and a
+    // full lap returns to the start.
+    plan = P.generateDay(vt, prefs, []);
+    const start = P.cyclePosition(plan, 'lunch', vt, prefs, []);
+    const startId = plan.meals.lunch.id;
+    P.swapMeal(plan, 'lunch', vt, prefs, []);
+    const after = P.cyclePosition(plan, 'lunch', vt, prefs, []);
+    check('swap moves to the next position', after.position === (start.position % start.count) + 1 && after.count === start.count,
+      `${start.position} -> ${after.position} of ${after.count}`);
+    P.prevMeal(plan, 'lunch', vt, prefs, []);
+    check('back returns to the previous recipe', plan.meals.lunch.id === startId, plan.meals.lunch.id);
+    const lap = new Set();
+    for (let i = 0; i < start.count; i++) { P.swapMeal(plan, 'lunch', vt, prefs, []); lap.add(plan.meals.lunch.id); }
+    check('a full lap shows every option once and ends at the start', lap.size === start.count && plan.meals.lunch.id === startId,
+      `${lap.size} of ${start.count}`);
+    P.prevMeal(plan, 'lunch', vt, prefs, []);
+    const wrapped = P.cyclePosition(plan, 'lunch', vt, prefs, []);
+    check('back from the first wraps to the last', start.position !== 1 || wrapped.position === start.count, `${wrapped.position} of ${wrapped.count}`);
+    check('rotation saved on the plan', plan.cycle && plan.cycle.lunch && plan.cycle.lunch.ids.length === start.count);
   }
 
   // Whole days within 7% on every macro.
