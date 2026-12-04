@@ -325,10 +325,7 @@
     if (!pool.length) pool = allowed.filter((r) => r.id !== avoid[0]);
     if (!pool.length) pool = allowed;
 
-    const fits = pool.map((r) => ({ fit: fitRecipe(r, target), boost: preferenceBoost(r, prefs, favourites) }));
-    const best = Math.min(...fits.map((x) => x.fit.error));
-    const good = fits.filter((x) => x.fit.error <= best + FIT_TOLERANCE * (1 + 2 * x.boost) ||
-      (x.fit.error <= ACCEPT_ERROR && (!dayOk || dayOk(x.fit))));
+    const good = candidates(pool, target, prefs, favourites, dayOk);
     const weights = good.map((x) => 1 + 1.5 * x.boost);
     let r = Math.random() * weights.reduce((a, b) => a + b, 0);
     for (let i = 0; i < good.length; i++) {
@@ -336,6 +333,28 @@
       if (r <= 0) return good[i].fit;
     }
     return good[good.length - 1].fit;
+  }
+
+  // The recipes pickMeal may choose from: near the best fit, or within ACCEPT_ERROR.
+  function candidates(pool, target, prefs, favourites, dayOk) {
+    const fits = pool.map((r) => ({ fit: fitRecipe(r, target), boost: preferenceBoost(r, prefs, favourites) }));
+    const best = Math.min(...fits.map((x) => x.fit.error));
+    return fits.filter((x) => x.fit.error <= best + FIT_TOLERANCE * (1 + 2 * x.boost) ||
+      (x.fit.error <= ACCEPT_ERROR && (!dayOk || dayOk(x.fit))));
+  }
+
+  // How many recipes each meal rotates through for these targets and preferences:
+  // { breakfast: { cycling, total }, ... }. total = recipes allowed by diet,
+  // allergies and dislikes; cycling = those that fit the meal's usual share well
+  // enough to be picked.
+  function slotVariety(targets, prefs, favourites) {
+    const out = {};
+    SLOTS.forEach((slot) => {
+      const allowed = RECIPES.filter((r) => r.slot === slot.key && recipeAllowed(r, prefs));
+      const cycling = allowed.length ? candidates(allowed, slotTarget(targets, slot.share), prefs, favourites || []).length : 0;
+      out[slot.key] = { cycling, total: allowed.length };
+    });
+    return out;
   }
 
   function emptyHistory() {
@@ -452,7 +471,7 @@
     SLOTS, FOODS, RECIPES, ALLERGENS, CUISINES,
     recipeById: (id) => RECIPES.find((r) => r.id === id),
     normalizePrefs, recipeAllowed,
-    generateDay, swapMeal, undoSwap, setMeal, fitFor, enforcePrefs,
+    generateDay, swapMeal, undoSwap, setMeal, fitFor, enforcePrefs, slotVariety,
     dayTotals, calculateTargets, dayDeviation, DAY_TOLERANCE,
   };
 })();

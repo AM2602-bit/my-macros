@@ -364,7 +364,13 @@
     return `<button class="icon-btn heart" type="button" data-fav="${id}" aria-pressed="${on}" aria-label="${on ? 'Remove from' : 'Add to'} favourites">${ICONS.heart}</button>`;
   }
 
-  function mealCard(slot, meal) {
+  // "12 of 17": recipes this meal rotates through / recipes your settings allow.
+  function varietyTag(v) {
+    if (!v) return '';
+    return ` <span class="variety" title="Cycling through ${v.cycling} of the ${v.total} ${v.total === 1 ? 'recipe' : 'recipes'} your diet, allergies and dislikes allow (the rest don't fit your macros well enough)">· ${v.cycling} of ${v.total}</span>`;
+  }
+
+  function mealCard(slot, meal, variety) {
     const history = (state.data.plan.history || {})[slot.key] || [];
     const hasFavs = state.data.favourites.some((id) => P.recipeById(id).slot === slot.key && (!meal || id !== meal.id));
     if (!meal) {
@@ -376,7 +382,7 @@
     const recipe = P.recipeById(meal.id);
     return `<article class="card meal" data-slot="${slot.key}">
       <div class="meal-head">
-        <div class="meal-slot"><span class="eyebrow">${slot.label}</span><span class="time">${esc(recipe.cuisine)} · ${recipe.mins} min${recipe.batch && meal.pieces ? ' · ' + esc(piecesText(recipe.batch, meal.pieces)) : ''}</span></div>
+        <div class="meal-slot"><span class="eyebrow">${slot.label}${varietyTag(variety)}</span><span class="time">${esc(recipe.cuisine)} · ${recipe.mins} min${recipe.batch && meal.pieces ? ' · ' + esc(piecesText(recipe.batch, meal.pieces)) : ''}</span></div>
         ${originBadge(recipe)}
         <div class="meal-title"><h3>${esc(recipe.name)}</h3>
           <div class="title-actions">
@@ -399,7 +405,9 @@
   function renderPlan() {
     if (!state.data.plan) return;
     renderSummary();
-    $('#meals').innerHTML = SLOTS.map((s) => mealCard(s, state.data.plan.meals[s.key])).join('');
+    const d = state.data;
+    const variety = d.targets ? P.slotVariety(d.targets, d.prefs, d.favourites) : {};
+    $('#meals').innerHTML = SLOTS.map((s) => mealCard(s, d.plan.meals[s.key], variety[s.key])).join('');
   }
 
   function applyPrefsToPlan() {
