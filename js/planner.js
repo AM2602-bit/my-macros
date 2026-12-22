@@ -60,6 +60,18 @@
     return Object.keys(counts).sort().map((name) => ({ name, count: counts[name] }));
   })();
 
+  // How complex a dish is to make: 'Easy', 'Medium' or 'Advanced', from its number
+  // of ingredients, steps and time. Over an hour is mostly waiting (slow cooker,
+  // oven or fridge), so it counts as 25 minutes of work. A recipe's own
+  // `complexity` field overrides this.
+  const COMPLEXITIES = ['Easy', 'Medium', 'Advanced'];
+  function complexityOf(recipe) {
+    if (recipe.complexity) return recipe.complexity;
+    const work = recipe.mins > 60 ? 25 : Math.min(recipe.mins, 40);
+    const score = recipe.items.length + 2 * recipe.steps.length + work / 5;
+    return score <= 18 ? 'Easy' : score <= 25 ? 'Medium' : 'Advanced';
+  }
+
   // Accepts the current shape or the original flat one ({ vegetarian, dairyFree, ... }).
   function normalizePrefs(p) {
     p = p || {};
@@ -532,7 +544,7 @@
   }
 
   window.Planner = {
-    SLOTS, FOODS, RECIPES, ALLERGENS, CUISINES,
+    SLOTS, FOODS, RECIPES, ALLERGENS, CUISINES, COMPLEXITIES, complexityOf,
     recipeById: (id) => RECIPES.find((r) => r.id === id),
     normalizePrefs, recipeAllowed,
     generateDay, swapMeal, prevMeal, cyclePosition, undoSwap, setMeal, fitFor, enforcePrefs, slotVariety,

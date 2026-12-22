@@ -27,6 +27,12 @@ try {
   check('batch fields valid', batches.every((r) => r.batch.makes >= r.batch.serves && r.batch.serves >= 1 && r.batch.one && r.batch.many));
   check('no "per ball" leftovers in extras', !RECIPES.some((r) => /amounts are per/.test(r.extras || '')));
 
+  // Complexity: every recipe has a level, all levels are used, and overrides win.
+  const levels = {};
+  RECIPES.forEach((r) => { const l = P.complexityOf(r); levels[l] = (levels[l] || 0) + 1; });
+  check('every recipe has a complexity', Object.keys(levels).every((l) => P.COMPLEXITIES.includes(l)) && P.COMPLEXITIES.every((l) => levels[l] >= 10), JSON.stringify(levels));
+  check('complexity override wins', P.complexityOf({ complexity: 'Easy', mins: 60, items: Array(20), steps: Array(9) }) === 'Easy');
+
   // Targets spread across small to large eaters.
   const targetsList = [];
   [1400, 1700, 2000, 2300, 2600, 3000, 3400].forEach((kcal) => {

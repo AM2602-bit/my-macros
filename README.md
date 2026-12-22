@@ -6,6 +6,7 @@ A mobile-first web app. You enter your daily calories, protein, carbs and fat, a
 
 - Daily macro targets, plus an optional calculator (Mifflin–St Jeor) that fills them in for you
 - Each recipe's protein, carb and fat ingredients are scaled separately to fit its meal's share of the day (breakfast 25%, lunch 30%, snack 15%, dinner 30%), then rounded to practical amounts
+- **Complexity:** every meal is marked Easy, Medium or Advanced, based on its ingredients, steps and hands-on time
 - **Favourites:** heart any meal. Recall it from the Favourites tab or from the "Favourites" button on a meal card. Favourites also come up more often in new plans
 - **Preferences** (Me tab):
   - Diet: vegetarian or vegan
@@ -104,5 +105,7 @@ Run `serve.ps1`, then open http://localhost:8000/tests/accounts-test.html. It ru
 
 Add an entry to `js/recipes.js`. Any ingredient you use must already exist in `js/foods.js`, with the correct allergen `flags`, listed in `FOOD_GROUPS`, and with a pack size in `js/packs.js`. Tag each ingredient with its role:
 `p` (protein), `c` (carbs) or `f` (fat) for ingredients the planner may scale, or `v` for ones that stay fixed.
+
+Complexity is worked out automatically; add `complexity: 'Easy'` (or `'Medium'`, `'Advanced'`) to override it.
 
 Nutrition values are estimates. Always check product labels for allergens.

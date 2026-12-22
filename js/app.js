@@ -359,6 +359,11 @@
   const originBadge = (r) => `<span class="origin-badge ${r.source === 'imported' ? 'imported' : 'app'}">${esc(originLabel(r))}${r.source === 'imported' && r.sourceName ? ' · ' + esc(r.sourceName) : ''}</span>` +
     (r.bookWrong ? ' <span class="origin-badge recommended">Recommended recipe</span>' : '');
 
+  const complexityBadge = (r) => {
+    const level = P.complexityOf(r);
+    return `<span class="origin-badge complexity ${level.toLowerCase()}" title="${level} to make: ${r.items.length} main ingredients, ${r.steps.length} step${r.steps.length === 1 ? '' : 's'}, ${r.mins} min">${level}</span> `;
+  };
+
   function heartButton(id) {
     const on = isFav(id);
     return `<button class="icon-btn heart" type="button" data-fav="${id}" aria-pressed="${on}" aria-label="${on ? 'Remove from' : 'Add to'} favourites">${ICONS.heart}</button>`;
@@ -383,7 +388,7 @@
     return `<article class="card meal" data-slot="${slot.key}">
       <div class="meal-head">
         <div class="meal-slot"><span class="eyebrow">${slot.label}${varietyTag(pos)}</span><span class="time">${esc(recipe.cuisine)} · ${recipe.mins} min${recipe.batch && meal.pieces ? ' · ' + esc(piecesText(recipe.batch, meal.pieces)) : ''}</span></div>
-        ${originBadge(recipe)}
+        ${complexityBadge(recipe)}${originBadge(recipe)}
         <div class="meal-title"><h3>${esc(recipe.name)}</h3>
           <div class="title-actions">
             <button class="icon-btn" type="button" data-week="${slot.key}" aria-label="Add to a day of the week">${ICONS.calendar}</button>
@@ -495,7 +500,7 @@
     return `<div class="fav-row${allowed ? '' : ' blocked'}">
       <div class="fav-main">
         <p class="fav-name">${esc(recipe.name)}</p>
-        <p class="fav-meta">${esc(recipe.cuisine)} · ${recipe.mins} min · ${esc(originLabel(recipe))}${allowed ? '' : ' · <span class="warn-text">doesn\'t match your current preferences</span>'}</p>
+        <p class="fav-meta">${esc(recipe.cuisine)} · ${recipe.mins} min · ${P.complexityOf(recipe)} · ${esc(originLabel(recipe))}${allowed ? '' : ' · <span class="warn-text">doesn\'t match your current preferences</span>'}</p>
         ${fit ? `<div class="chips">${chips(fit.macros)}</div>` : ''}
       </div>
       <div class="fav-actions">${actionsHtml(allowed)}</div>
@@ -640,7 +645,7 @@
         return `<div class="fav-row">
           <div class="fav-main">
             <p class="fav-name">${esc(r.name)}</p>
-            <p class="fav-meta">${from} · ${esc(r.cuisine)} · ${r.mins} min${fit.pieces ? ' · ' + esc(piecesText(r.batch, fit.pieces)) : ''}</p>
+            <p class="fav-meta">${from} · ${esc(r.cuisine)} · ${r.mins} min · ${P.complexityOf(r)}${fit.pieces ? ' · ' + esc(piecesText(r.batch, fit.pieces)) : ''}</p>
             <div class="chips">${chips(fit.macros)}</div>
           </div>
           <div class="fav-actions"><button class="btn btn-ghost btn-sm" type="button" data-fill="${id}">Use</button></div>

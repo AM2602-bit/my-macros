@@ -4,6 +4,7 @@
 //   v = vegetables/flavour — kept at the base amount.
 // Steps avoid quantities so they read correctly at any portion size.
 // cuisine: shown on meal cards (e.g. 'Thai · 25 min').
+// complexity: optional 'Easy', 'Medium' or 'Advanced'; worked out from ingredients, steps and time if left out.
 // source: 'app' (default, written for the app) or 'imported', with sourceName saying where from.
 // bookMacros: per-serve macros as published by the source; the planner uses these instead of its own figures.
 // bookWrong: true when the published macros clearly don't add up for the ingredients; the app then uses
@@ -1344,7 +1345,7 @@ window.RECIPES = [
     steps: ['Brown the cubed tofu in a lightly sprayed pan and set aside.', 'Soften the onion with garlic, ginger and spices, then add the tomatoes and spinach until wilted.', 'Blend until smooth, return to the pan with the coconut milk and tofu and simmer 5 minutes.', 'Serve over the rice.'],
   },
   {
-    id: 'chicken-red-lentil-dahl', slot: 'dinner', cuisine: 'Indian', name: 'Chicken & red lentil dahl with rice', mins: 35,
+    id: 'chicken-red-lentil-dahl', complexity: 'Medium', slot: 'dinner', cuisine: 'Indian', name: 'Chicken & red lentil dahl with rice', mins: 35,
     items: [['chicken', 110, 'p'], ['redLentils', 45, 'c'], ['whiteRice', 90, 'c'], ['greekYogurt', 50, 'v'], ['coconutMilk', 120, 'f'], ['cannedTomato', 120, 'v'], ['onion', 50, 'v'], ['spinach', 50, 'v']],
     extras: 'Turmeric, cumin, curry powder, garlic, ginger, salt',
     steps: ['Soften the diced onion with garlic, ginger and the spices in a splash of water.', 'Add rinsed lentils, tomatoes, coconut milk and enough water to cover; simmer 10 minutes.', 'Stir in the diced chicken and simmer 12–15 minutes more until the lentils are soft and the chicken is cooked through.', 'Wilt in the spinach.', 'Serve over rice, topped with the yoghurt mixed with a little garlic and salt.'],
@@ -1901,7 +1902,7 @@ window.RECIPES = [
     steps: ['Put the chicken in the slow cooker with diced onion and grated carrot.', 'Mix both mustards, honey and cream and pour over.', 'Cook on high 4 hours or low 6–7, then shred the chicken back into the sauce.', 'Stir in a cornflour slurry for 10–15 minutes to thicken; serve over the rice.'],
   },
   {
-    id: 'jun-buffalo-chicken-rice-bake', slot: 'dinner', cuisine: 'American', source: 'imported', sourceName: 'June Recipe Book', bookMacros: { kcal: 557.1, p: 70.1, c: 28.9, f: 17.9 }, bookWrong: true, name: 'One pot buffalo chicken rice bake', mins: 55,
+    id: 'jun-buffalo-chicken-rice-bake', complexity: 'Medium', slot: 'dinner', cuisine: 'American', source: 'imported', sourceName: 'June Recipe Book', bookMacros: { kcal: 557.1, p: 70.1, c: 28.9, f: 17.9 }, bookWrong: true, name: 'One pot buffalo chicken rice bake', mins: 55,
     items: [['chicken', 180, 'p'], ['whiteRice', 170, 'c'], ['boneBroth', 160, 'v'], ['buffaloSauce', 30, 'v'], ['creamCheese', 30, 'f'], ['corn', 30, 'v'], ['capsicum', 30, 'v'], ['onion', 20, 'v'], ['mozzarellaFull', 20, 'f'], ['garlic', 2, 'v'], ['springOnion', 2, 'v']],
     extras: 'Smoked paprika, onion powder, garlic powder, salt, pepper (uncooked long grain rice)',
     steps: ['Mix the uncooked rice, broth, buffalo sauce, cream cheese, corn, capsicum, onion, garlic and spices in a baking dish.', 'Stir in the diced chicken.', 'Cover with foil and bake at 190°C for 30 minutes.', 'Stir, top with mozzarella and bake 10 minutes uncovered; finish with spring onion.'],
@@ -2046,25 +2047,25 @@ window.RECIPES = [
     steps: ['Crush the Weet-Bix into an oven-proof glass container.', 'Mix in the almond milk, cocoa, syrup and protein powder.', 'Air-fry at 200°C for 10 minutes until golden.', 'Top with the chocolate protein yoghurt, raspberries and desiccated coconut.'],
   },
   {
-    id: 'jul-yellow-curry-chicken-bake', slot: 'dinner', cuisine: 'Thai', source: 'imported', sourceName: 'July Recipe Book', bookMacros: { kcal: 505, p: 33, c: 46, f: 21 }, name: 'Yellow curry chicken & rice dump bake', mins: 55,
+    id: 'jul-yellow-curry-chicken-bake', complexity: 'Easy', slot: 'dinner', cuisine: 'Thai', source: 'imported', sourceName: 'July Recipe Book', bookMacros: { kcal: 505, p: 33, c: 46, f: 21 }, name: 'Yellow curry chicken & rice dump bake', mins: 55,
     items: [['chickenThigh', 144, 'p'], ['yellowCurryPaste', 24, 'v'], ['whiteRice', 135, 'c'], ['onion', 30, 'v'], ['garlic', 4, 'v'], ['coconutMilk', 80, 'f'], ['boneBroth', 48, 'v']],
     extras: 'Fresh coriander (uncooked long grain rice)',
     steps: ['Mix the uncooked rice, diced onion, garlic and curry paste in a baking dish.', 'Pour over the coconut milk and broth and stir well.', 'Press the diced chicken into the liquid, cover tightly with foil and bake at 180°C for 40 minutes.', 'Scatter with coriander to serve.'],
   },
   {
-    id: 'jul-creamy-tomato-chicken-bake', slot: 'dinner', cuisine: 'Italian', source: 'imported', sourceName: 'July Recipe Book', bookMacros: { kcal: 497, p: 45, c: 50, f: 13 }, bookWrong: true, name: 'Creamy tomato chicken pasta dump bake', mins: 70,
+    id: 'jul-creamy-tomato-chicken-bake', complexity: 'Easy', slot: 'dinner', cuisine: 'Italian', source: 'imported', sourceName: 'July Recipe Book', bookMacros: { kcal: 497, p: 45, c: 50, f: 13 }, bookWrong: true, name: 'Creamy tomato chicken pasta dump bake', mins: 70,
     items: [['passata', 80, 'v'], ['onion', 30, 'v'], ['garlic', 2, 'v'], ['tomatoPaste', 6, 'v'], ['lightCream', 120, 'f'], ['boneBroth', 75, 'v'], ['proteinPasta', 66, 'c'], ['parmesan', 8, 'f'], ['roastChicken', 40, 'p'], ['zucchini', 30, 'v']],
     extras: 'Salt, pepper, chilli flakes, Italian herbs (diced tomatoes; light cooking cream)',
     steps: ['Mix the diced tomatoes, onion, garlic, tomato paste, cooking cream, broth and seasoning in a baking dish.', 'Stir in the uncooked penne, cover tightly with foil and bake at 200°C for 40 minutes.', 'Stir through the shredded roast chicken, grated zucchini and half the parmesan.', 'Top with the rest of the parmesan and bake uncovered 15 minutes until golden.'],
   },
   {
-    id: 'jul-spicy-beef-ramen-bake', slot: 'dinner', cuisine: 'Asian', source: 'imported', sourceName: 'July Recipe Book', bookMacros: { kcal: 666, p: 27, c: 45, f: 42 }, name: 'Spicy beef ramen dump bake', mins: 40,
+    id: 'jul-spicy-beef-ramen-bake', complexity: 'Easy', slot: 'dinner', cuisine: 'Asian', source: 'imported', sourceName: 'July Recipe Book', bookMacros: { kcal: 666, p: 27, c: 45, f: 42 }, name: 'Spicy beef ramen dump bake', mins: 40,
     items: [['coconutMilk', 67, 'f'], ['beefStock', 62, 'v'], ['redCurryPaste', 8, 'v'], ['peanutButter', 5, 'f'], ['soySauce', 5, 'v'], ['sesameOil', 2, 'f'], ['ginger', 2, 'v'], ['instantNoodles', 58, 'c'], ['beefSteak', 42, 'p'], ['bokChoy', 50, 'v'], ['eggWash', 42, 'p'], ['chilliOil', 4, 'f']],
     extras: 'Fresh coriander (beef bone broth; makes 6 serves)',
     steps: ['Whisk the coconut milk, broth, curry paste, peanut butter, soy, sesame oil and ginger in a baking dish.', 'Press the noodles into the liquid and scatter with beef strips and bok choy.', 'Cover and bake at 200°C for 15 minutes, then loosen the noodles.', 'Crack in the eggs, bake 8–10 minutes more, then drizzle with chilli oil and scatter with coriander.'],
   },
   {
-    id: 'jul-french-onion-chicken-rice-bake', slot: 'dinner', cuisine: 'French', source: 'imported', sourceName: 'July Recipe Book', bookMacros: { kcal: 520, p: 47, c: 47, f: 16 }, name: 'French onion chicken & rice dump bake', mins: 65,
+    id: 'jul-french-onion-chicken-rice-bake', complexity: 'Easy', slot: 'dinner', cuisine: 'French', source: 'imported', sourceName: 'July Recipe Book', bookMacros: { kcal: 520, p: 47, c: 47, f: 16 }, name: 'French onion chicken & rice dump bake', mins: 65,
     items: [['chicken', 150, 'p'], ['whiteRice', 140, 'c'], ['frenchOnionSoup', 8, 'v'], ['boneBroth', 100, 'v'], ['lightCream', 50, 'f'], ['onion', 30, 'v'], ['mozzarellaFull', 20, 'f']],
     extras: 'Garlic powder, salt, pepper (uncooked long grain rice)',
     steps: ['Mix the uncooked rice, onion, soup mix, garlic powder, broth and cream in a baking dish.', 'Lay the diced chicken over the top and season.', 'Cover tightly with foil and bake at 180°C for 40 minutes.', 'Sprinkle with mozzarella and bake uncovered 10 minutes until golden.'],
@@ -2246,7 +2247,7 @@ window.RECIPES = [
     steps: ['Cook the pasta 3 minutes less than the packet says, adding the broccoli for the last 3 minutes; drain.', 'Mix the pasta, drained tuna, broccoli, spinach and tuna bake sauce in a baking dish.', 'Top with mozzarella.', 'Bake at 200°C for 15–20 minutes until golden and bubbling.'],
   },
   {
-    id: 'aug-spicy-peanut-chicken-bake', slot: 'dinner', cuisine: 'Thai', source: 'imported', sourceName: 'August Recipe Book', bookMacros: { kcal: 851, p: 59.3, c: 52.8, f: 44.7 }, bookWrong: true, name: 'Spicy peanut chicken dump bake with rice', mins: 55,
+    id: 'aug-spicy-peanut-chicken-bake', complexity: 'Easy', slot: 'dinner', cuisine: 'Thai', source: 'imported', sourceName: 'August Recipe Book', bookMacros: { kcal: 851, p: 59.3, c: 52.8, f: 44.7 }, bookWrong: true, name: 'Spicy peanut chicken dump bake with rice', mins: 55,
     items: [['chicken', 160, 'p'], ['microwaveRice', 125, 'c'], ['coconutMilk', 80, 'f'], ['boneBroth', 75, 'v'], ['peanutButter', 6, 'f'], ['redCurryPaste', 4, 'v'], ['garlic', 1, 'v'], ['ginger', 1, 'v'], ['soySauce', 3, 'v'], ['sesameOil', 1, 'f'], ['bokChoy', 60, 'v'], ['springOnion', 6, 'v']],
     extras: 'Sesame seeds (gluten-free soy sauce)',
     steps: ['Whisk the coconut milk, broth, peanut butter, curry paste, garlic, ginger, soy and sesame oil in a baking dish.', 'Stir in the diced chicken, bok choy and spring onion.', 'Cover with foil and bake at 180°C for 35 minutes, then stir and bake uncovered 10 minutes.', 'Serve over the rice with sesame seeds.'],
@@ -2347,13 +2348,13 @@ window.RECIPES = [
     steps: ['Heat the oven to 200°C.', 'Gently poach the chicken in the stock with the sherry and bay leaf, covered, for 15–20 minutes.', 'Add the vegetables, cut bite-size, and cook covered for 5 minutes more.', 'Lift the chicken and vegetables into a deep pie dish (discard the bay leaf); slice the chicken if you like.', 'Thicken the poaching liquid with the cornflour mixed into the milk, bring to the boil, add herbs and pepper, and pour over the filling.', 'Layer the filo sheets, spraying every second sheet with oil, scrunch over the top, spray lightly and bake until crisp and golden.'],
   },
   {
-    id: 'efh-easy-beef-hotpot', slot: 'dinner', cuisine: 'Modern Australian', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/easy-beef-hotpot', bookMacros: { kcal: 414, p: 50.4, c: 16.9, f: 17.8 }, bookWrong: true, name: 'Easy beef & vegie hotpot', mins: 135,
+    id: 'efh-easy-beef-hotpot', complexity: 'Medium', slot: 'dinner', cuisine: 'Modern Australian', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/easy-beef-hotpot', bookMacros: { kcal: 414, p: 50.4, c: 16.9, f: 17.8 }, bookWrong: true, name: 'Easy beef & vegie hotpot', mins: 135,
     items: [['beefChuck', 165, 'p'], ['plainFlour', 4, 'c'], ['cannedTomato', 67, 'v'], ['onion', 50, 'v'], ['garlic', 1, 'v'], ['celery', 25, 'v'], ['carrot', 50, 'v'], ['turnip', 25, 'v'], ['potato', 75, 'c'], ['redWine', 42, 'v']],
     extras: 'Paprika (use stock instead of wine if you prefer)',
     steps: ['Heat the oven to 180°C.', 'Toss the cubed beef with the flour and paprika (a bag works well) and tip into a heavy casserole dish.', 'Add the tomatoes, sliced onion, garlic, celery, thick carrot slices and big chunks of turnip and potato, pour in the wine and stir.', 'Press baking paper onto the surface, cover tightly and bake for 2 hours without lifting the lid.', 'Check the beef is tender and season; give it longer if needed.'],
   },
   {
-    id: 'efh-fast-fish-medley', slot: 'dinner', cuisine: 'Mediterranean', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/fast-fish-medley', bookMacros: { kcal: 382, p: 33.7, c: 43.3, f: 4.8 }, name: 'Fast fish, rice & tomato medley', mins: 32,
+    id: 'efh-fast-fish-medley', complexity: 'Medium', slot: 'dinner', cuisine: 'Mediterranean', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/fast-fish-medley', bookMacros: { kcal: 382, p: 33.7, c: 43.3, f: 4.8 }, name: 'Fast fish, rice & tomato medley', mins: 32,
     items: [['whiteRice', 140, 'c'], ['oliveOil', 1, 'f'], ['onion', 20, 'v'], ['garlic', 1, 'v'], ['cannedTomato', 100, 'v'], ['capsicum', 40, 'v'], ['peas', 35, 'v'], ['cod', 88, 'p'], ['prawns', 25, 'p'], ['spinach', 50, 'v']],
     extras: '1 fresh red chilli, splash of wine (optional), dried herbs. The original uses scallops; prawns work too, or leave them out.',
     steps: ['Cook the rice.', 'Soften the onion and garlic in the oil, then add the tomatoes, chopped chilli and wine and simmer 5 minutes.', 'Stir in the rice, diced capsicum, peas, bite-size fish and prawns; cover and cook about 5 minutes until the fish is done.', 'Stir through the spinach until wilted.'],
@@ -2383,7 +2384,7 @@ window.RECIPES = [
     steps: ['Bring the stock to the boil with the cumin, take off the heat and stir in the couscous.', 'Cover and leave 5 minutes until the stock is absorbed, then fluff with a fork.', 'Mix in the chickpeas, diced tomato, parsley, spring onion, rind, orange juice and oil.', 'Serve warm or cold.'],
   },
   {
-    id: 'efh-vegie-curry', slot: 'dinner', cuisine: 'Thai', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/vegie-curry', bookMacros: { kcal: 434, p: 10.2, c: 66.2, f: 12.3 }, name: 'Vegie coconut curry with rice', mins: 70,
+    id: 'efh-vegie-curry', complexity: 'Medium', slot: 'dinner', cuisine: 'Thai', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/vegie-curry', bookMacros: { kcal: 434, p: 10.2, c: 66.2, f: 12.3 }, name: 'Vegie coconut curry with rice', mins: 70,
     items: [['whiteRice', 185, 'c'], ['eggplant', 50, 'v'], ['oliveOil', 3, 'f'], ['garlic', 2, 'v'], ['ginger', 2, 'v'], ['onion', 25, 'v'], ['redCurryPaste', 8, 'v'], ['potato', 50, 'c'], ['carrot', 33, 'v'], ['pumpkin', 100, 'c'], ['capsicum', 27, 'v'], ['cauliflower', 15, 'v'], ['cannedTomato', 67, 'v'], ['coconutMilk', 42, 'f']],
     extras: 'Salt (for the eggplant), chopped basil or oregano',
     steps: ['Cook the rice. Salt the eggplant slices, leave 30 minutes, rinse, pat dry and cube.', 'Gently soften the garlic, ginger and onion in the oil, then stir in the curry paste over low heat.', 'Add all the vegetables and the tomatoes, cover, bring to the boil and simmer until tender (20–40 minutes).', 'Stir in the coconut milk and simmer 5 minutes more, then add the herbs. Serve with the rice.'],
@@ -2395,13 +2396,13 @@ window.RECIPES = [
     steps: ['Cook the pasta and drain.', 'Soften the sliced onion in the oil, then add the carrot, celery, capsicum and zucchini; cover and cook on low for 5–7 minutes.', 'Add the pasta sauce and heat through.', 'Spoon over the pasta and sprinkle with parmesan.'],
   },
   {
-    id: 'efh-minestrone', slot: 'lunch', cuisine: 'Italian', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/hearty-minestrone-soup', bookMacros: { kcal: 143, p: 10.1, c: 20.7, f: 0.7 }, bookWrong: true, name: 'Hearty minestrone soup', mins: 35,
+    id: 'efh-minestrone', complexity: 'Medium', slot: 'lunch', cuisine: 'Italian', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/hearty-minestrone-soup', bookMacros: { kcal: 143, p: 10.1, c: 20.7, f: 0.7 }, bookWrong: true, name: 'Hearty minestrone soup', mins: 35,
     items: [['onion', 25, 'v'], ['garlic', 1, 'v'], ['cannedTomato', 67, 'v'], ['carrot', 20, 'v'], ['celery', 25, 'v'], ['parsnip', 30, 'v'], ['tomatoPaste', 3, 'v'], ['beefStock', 167, 'v'], ['dryPasta', 15, 'c'], ['cabbage', 15, 'v'], ['fourBeanMix', 30, 'p']],
     extras: 'Bay leaf, 85 ml water per serve. Brussels sprouts can replace the cabbage.',
     steps: ['Soften the onion and garlic in a large pot with a splash of water.', 'Add the tomatoes, diced carrot, celery and parsnip, tomato paste, bay leaf, stock and water and bring to the boil.', 'Add the small pasta and simmer about 15 minutes until tender.', 'Add the sliced cabbage and the rinsed beans and cook 5 minutes more.'],
   },
   {
-    id: 'efh-vegie-lentil-soup', slot: 'lunch', cuisine: 'Everyday', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/vegie-lentil-soup', bookMacros: { kcal: 123, p: 10.4, c: 16.1, f: 0.8 }, bookWrong: true, name: 'Vegie & red lentil soup', mins: 45,
+    id: 'efh-vegie-lentil-soup', complexity: 'Medium', slot: 'lunch', cuisine: 'Everyday', source: 'imported', sourceName: 'Eat For Health recipes', credit: 'nhmrc', sourceUrl: 'https://www.eatforhealth.gov.au/eating-well/healthy-recipes/vegie-lentil-soup', bookMacros: { kcal: 123, p: 10.4, c: 16.1, f: 0.8 }, bookWrong: true, name: 'Vegie & red lentil soup', mins: 45,
     items: [['onion', 38, 'v'], ['garlic', 1, 'v'], ['carrot', 30, 'v'], ['potato', 38, 'c'], ['parsnip', 45, 'v'], ['celery', 15, 'v'], ['redLentils', 31, 'p'], ['chickenStock', 375, 'v'], ['tomatoPaste', 5, 'v']],
     extras: 'Fresh parsley (water or vegetable stock instead of chicken stock for vegetarian)',
     steps: ['Soften the onion and garlic in a large pot with a splash of water.', 'Add the diced carrot, potato, parsnip and celery and cook 5 minutes.', 'Stir in the lentils, stock and tomato paste, bring to the boil, then cover and simmer 30–35 minutes, stirring now and then.', 'Stir through the parsley once the lentils are soft.'],
