@@ -9,7 +9,7 @@
 // bookMacros: per-serve macros as published by the source; the planner uses these instead of its own figures.
 // bookWrong: true when the published macros clearly don't add up for the ingredients; the app then uses
 //   calculated macros, labels it "Recommended recipe" and shows the published figures under "View original".
-// batch: { makes, serves, one, many } for snacks made as a whole batch (e.g. 12 balls, 6 serves).
+// batch: { makes, serves, one, many } for snacks and breakfasts made as a whole batch (e.g. 12 balls, 6 serves).
 //   items are the WHOLE published batch; bookMacros stay per published serve. The planner picks a whole
 //   number of pieces per snack and the shopping list buys whole batches that last several snacks.
 // Imported recipes (other than batches) scale as a whole: each group stays within 5% of one portion factor.
@@ -1373,6 +1373,263 @@ window.RECIPES = [
     items: [['eggplant', 250, 'v'], ['napoletana', 120, 'v'], ['cannellini', 120, 'c'], ['breadcrumbs', 20, 'c'], ['cottage', 130, 'p'], ['mozzarella', 35, 'f'], ['oliveOil', 4, 'f']],
     extras: 'Garlic, basil, cooking spray',
     steps: ['Slice the eggplant, spray lightly and bake at 200°C for 20 minutes until soft.', 'Mix the beans with the pasta sauce, garlic and basil.', 'Layer the eggplant, beans and cottage cheese in a baking dish.', 'Top with mozzarella and the breadcrumbs tossed in the oil and bake 20 minutes until golden.'],
+  },
+  // ---------- Meal prep: baked oats ----------
+  {
+    id: 'baked-oats-choc-pb', slot: 'breakfast', cuisine: 'Everyday', name: 'Chocolate peanut butter baked oats', mins: 30,
+    items: [['oats', 45, 'c'], ['banana', 50, 'c'], ['egg', 50, 'v'], ['whey', 25, 'p'], ['cocoa', 6, 'v'], ['milk', 70, 'v'], ['peanutButter', 10, 'f']],
+    extras: '½ tsp baking powder, cooking spray',
+    steps: ['Blend everything except the peanut butter with the baking powder until smooth and pour into a sprayed ovenproof dish.', 'Swirl the peanut butter through the top.', 'Bake at 180°C for 22–25 minutes until risen and just set.', 'Keeps 3 days in the fridge; reheat until hot.'],
+  },
+  {
+    id: 'baked-oats-blueberry-lemon', slot: 'breakfast', cuisine: 'Everyday', name: 'Blueberry & lemon baked oats', mins: 30,
+    items: [['oats', 45, 'c'], ['blueberries', 80, 'v'], ['eggWhite', 60, 'p'], ['whey', 20, 'p'], ['greekYogurt', 80, 'v'], ['honey', 6, 'c'], ['almonds', 12, 'f']],
+    extras: 'Lemon zest, ½ tsp baking powder, cooking spray',
+    steps: ['Blend the oats, egg whites, protein powder, yoghurt, honey, lemon zest and baking powder until smooth.', 'Stir in most of the blueberries, pour into a sprayed ovenproof dish and top with the rest and the chopped almonds.', 'Bake at 180°C for 22–25 minutes until risen and just set.', 'Keeps 3 days in the fridge; reheat until hot.'],
+  },
+  {
+    id: 'baked-oats-banana-bread', slot: 'breakfast', cuisine: 'Everyday', name: 'Banana bread baked oats', mins: 30,
+    items: [['oats', 40, 'c'], ['banana', 80, 'c'], ['egg', 50, 'v'], ['cottage', 100, 'p'], ['whey', 10, 'p'], ['almonds', 10, 'f']],
+    extras: 'Cinnamon, vanilla, ½ tsp baking powder, cooking spray',
+    steps: ['Blend everything except the almonds with the cinnamon, vanilla and baking powder until smooth.', 'Pour into a sprayed ovenproof dish and scatter with the chopped almonds.', 'Bake at 180°C for 22–25 minutes until risen and just set.', 'Keeps 3 days in the fridge; reheat until hot.'],
+  },
+  {
+    id: 'baked-oats-raspberry-white-choc', slot: 'breakfast', cuisine: 'Everyday', name: 'Raspberry & white choc baked oats', mins: 30,
+    items: [['oats', 45, 'c'], ['raspberries', 50, 'v'], ['eggWhite', 70, 'p'], ['whey', 22, 'p'], ['milk', 60, 'v'], ['whiteChoc', 14, 'f']],
+    extras: 'Vanilla, ½ tsp baking powder, cooking spray',
+    steps: ['Blend the oats, egg whites, protein powder, milk, vanilla and baking powder until smooth.', 'Pour into a sprayed ovenproof dish and press in the raspberries and white chocolate.', 'Bake at 180°C for 22–25 minutes until risen and just set.', 'Keeps 3 days in the fridge; reheat until hot.'],
+  },
+  {
+    id: 'baked-oats-vegan-choc-chip', slot: 'breakfast', cuisine: 'Everyday', name: 'Vegan choc chip baked oats', mins: 30,
+    items: [['oats', 45, 'c'], ['banana', 70, 'c'], ['soyMilk', 130, 'v'], ['plantProtein', 26, 'p'], ['darkChoc', 13, 'f']],
+    extras: 'Vanilla, ½ tsp baking powder, cooking spray',
+    steps: ['Blend the oats, banana, soy milk, protein powder, vanilla and baking powder until smooth.', 'Pour into a sprayed ovenproof dish and stir through the chopped chocolate.', 'Bake at 180°C for 22–25 minutes until risen and just set.', 'Keeps 3 days in the fridge; reheat until hot.'],
+  },
+  {
+    id: 'baked-oats-tiramisu', slot: 'breakfast', cuisine: 'Italian', name: 'Tiramisu baked oats', mins: 30,
+    items: [['oats', 45, 'c'], ['eggWhite', 70, 'p'], ['whey', 20, 'p'], ['greekYogurt', 60, 'v'], ['creamCheese', 30, 'f'], ['honey', 8, 'c'], ['cocoa', 4, 'v']],
+    extras: 'Shot of strong coffee, ½ tsp baking powder, cooking spray',
+    steps: ['Blend the oats, egg whites, protein powder, coffee, honey and baking powder until smooth, then pour into a sprayed ovenproof dish.', 'Bake at 180°C for 22–25 minutes until risen and just set.', 'Cool, then spread with the mixed yoghurt and cream cheese and dust with cocoa.', 'Keeps 3 days in the fridge; eat it cold.'],
+  },
+  {
+    id: 'baked-oats-spinach-feta', slot: 'breakfast', cuisine: 'Mediterranean', name: 'Savoury spinach & feta baked oats', mins: 35,
+    items: [['oats', 50, 'c'], ['egg', 50, 'f'], ['eggWhite', 120, 'p'], ['feta', 20, 'f'], ['spinach', 40, 'v'], ['cherryTomato', 60, 'v'], ['milk', 60, 'v']],
+    extras: 'Oregano, pepper, ½ tsp baking powder, cooking spray',
+    steps: ['Mix the oats, eggs, egg whites, milk, oregano, pepper and baking powder and stand 5 minutes.', 'Stir in the chopped spinach and most of the feta and pour into a sprayed ovenproof dish.', 'Top with halved tomatoes and the rest of the feta and bake at 180°C for 25 minutes until set.', 'Keeps 3 days in the fridge; reheat until hot.'],
+  },
+  // ---------- Meal prep: overnight oats ----------
+  {
+    id: 'overnight-oats-brownie', slot: 'breakfast', cuisine: 'Everyday', name: 'Chocolate brownie overnight oats', mins: 5,
+    items: [['oats', 45, 'c'], ['cocoa', 8, 'v'], ['whey', 25, 'p'], ['milk', 130, 'v'], ['greekYogurt', 60, 'v'], ['honey', 6, 'c'], ['darkChoc', 10, 'f']],
+    extras: 'Pinch of salt',
+    steps: ['Stir the oats, cocoa, protein powder and salt together in a jar.', 'Mix in the milk, yoghurt and honey and refrigerate overnight.', 'Top with grated chocolate. Keeps 3 days in the fridge, so make a few jars at once.'],
+  },
+  {
+    id: 'overnight-oats-mango-coconut', slot: 'breakfast', cuisine: 'Everyday', name: 'Mango & coconut overnight oats', mins: 5,
+    items: [['oats', 45, 'c'], ['mango', 80, 'c'], ['greekYogurt', 150, 'p'], ['whey', 12, 'p'], ['milk', 70, 'v'], ['coconut', 12, 'f']],
+    extras: 'Lime zest',
+    steps: ['Mix the oats, yoghurt, protein powder, milk and half the coconut in a jar.', 'Refrigerate overnight.', 'Top with diced mango, lime zest and the rest of the coconut. Keeps 3 days in the fridge, so make a few jars at once.'],
+  },
+  {
+    id: 'overnight-oats-apple-pie', slot: 'breakfast', cuisine: 'Everyday', name: 'Apple pie overnight oats', mins: 10,
+    items: [['oats', 45, 'c'], ['apple', 80, 'c'], ['greekYogurt', 140, 'p'], ['whey', 12, 'p'], ['milk', 90, 'v'], ['almonds', 12, 'f']],
+    extras: 'Cinnamon, nutmeg, squeeze of lemon',
+    steps: ['Grate the apple and toss with the lemon, cinnamon and nutmeg.', 'Mix with the oats, yoghurt, protein powder and milk in a jar and refrigerate overnight.', 'Top with chopped almonds. Keeps 3 days in the fridge, so make a few jars at once.'],
+  },
+  {
+    id: 'overnight-oats-strawberry-cheesecake', slot: 'breakfast', cuisine: 'Everyday', name: 'Strawberry cheesecake overnight oats', mins: 10,
+    items: [['oats', 45, 'c'], ['strawberries', 100, 'v'], ['cottage', 120, 'p'], ['whey', 12, 'p'], ['creamCheese', 28, 'f'], ['milk', 80, 'v'], ['honey', 8, 'c']],
+    extras: 'Vanilla, lemon zest',
+    steps: ['Blend the cottage cheese, cream cheese, honey, vanilla and lemon zest until smooth.', 'Mix half with the oats, protein powder and milk in a jar, then spoon the rest on top.', 'Refrigerate overnight and top with sliced strawberries. Keeps 3 days in the fridge, so make a few jars at once.'],
+  },
+  {
+    id: 'overnight-oats-raspberry-almond', slot: 'breakfast', cuisine: 'Everyday', name: 'Vegan raspberry & almond overnight oats', mins: 5,
+    items: [['oats', 45, 'c'], ['raspberries', 80, 'v'], ['soyMilk', 180, 'v'], ['plantProtein', 25, 'p'], ['almondButter', 12, 'f']],
+    extras: 'Vanilla',
+    steps: ['Whisk the soy milk, protein powder, almond butter and vanilla until smooth.', 'Stir in the oats and frozen raspberries in a jar.', 'Refrigerate overnight. Keeps 3 days in the fridge, so make a few jars at once.'],
+  },
+  {
+    id: 'overnight-oats-salted-caramel', slot: 'breakfast', cuisine: 'Everyday', name: 'Salted caramel banana overnight oats', mins: 5,
+    items: [['oats', 42, 'c'], ['banana', 70, 'c'], ['yoproCaramel', 140, 'p'], ['whey', 12, 'p'], ['milk', 80, 'v'], ['peanutButter', 12, 'f']],
+    extras: 'Pinch of salt',
+    steps: ['Mix the oats, yoghurt, protein powder, milk and salt in a jar.', 'Refrigerate overnight.', 'Top with sliced banana and peanut butter just before eating. Keeps 3 days in the fridge, so make a few jars at once.'],
+  },
+  {
+    id: 'overnight-quinoa-berry-pot', slot: 'breakfast', cuisine: 'Everyday', name: 'Overnight quinoa & blueberry pot', mins: 5,
+    items: [['quinoa', 120, 'c'], ['blueberries', 80, 'c'], ['greekYogurt', 180, 'p'], ['whey', 12, 'p'], ['milk', 50, 'v'], ['almonds', 12, 'f']],
+    extras: 'Cinnamon, vanilla',
+    steps: ['Mix the cooled quinoa with the yoghurt, protein powder, milk, cinnamon and vanilla in a jar.', 'Refrigerate overnight.', 'Top with blueberries and chopped almonds. Keeps 3 days in the fridge, so make a few jars at once.'],
+  },
+  // ---------- Meal prep: breakfast muffins & more ----------
+  {
+    id: 'muffins-egg-ham-sweet-potato', slot: 'breakfast', cuisine: 'Everyday', name: 'Egg, ham & sweet potato breakfast muffins', mins: 45,
+    batch: { makes: 12, serves: 4, one: 'muffin', many: 'muffins' },
+    items: [['sweetPotato', 650, 'c'], ['egg', 300, 'f'], ['eggWhite', 300, 'p'], ['ham', 200, 'p'], ['cheddar', 60, 'f'], ['spinach', 80, 'v']],
+    extras: 'Salt, pepper, paprika, cooking spray',
+    steps: ['Dice the sweet potato small and microwave or steam until just tender.', 'Divide between the holes of a sprayed 12-hole muffin tin with the chopped ham and spinach.', 'Whisk the eggs, egg whites and seasonings, pour over and top with the cheese.', 'Bake at 180°C for 20–25 minutes until set.', 'Keeps 3 days in the fridge, or freeze and reheat from frozen until hot.'],
+  },
+  {
+    id: 'muffins-turkey-quinoa-egg', complexity: 'Medium', slot: 'breakfast', cuisine: 'Everyday', name: 'Turkey, quinoa & capsicum egg muffins', mins: 45,
+    batch: { makes: 12, serves: 4, one: 'muffin', many: 'muffins' },
+    items: [['quinoa', 700, 'c'], ['turkeyBreastMince', 250, 'p'], ['egg', 300, 'f'], ['eggWhite', 200, 'p'], ['capsicum', 120, 'v'], ['spinach', 60, 'v'], ['oliveOil', 15, 'f']],
+    extras: 'Smoked paprika, garlic powder, salt, pepper, cooking spray',
+    steps: ['Brown the mince in the oil with the spices until cooked through, then cool slightly.', 'Mix with the cooked quinoa, diced capsicum, spinach, eggs and egg whites.', 'Spoon into a sprayed 12-hole muffin tin and bake at 180°C for 20–25 minutes until set.', 'Keeps 3 days in the fridge, or freeze and reheat from frozen until hot.'],
+  },
+  {
+    id: 'muffins-bacon-corn-zucchini', complexity: 'Medium', slot: 'breakfast', cuisine: 'Everyday', name: 'Bacon, corn & zucchini breakfast muffins', mins: 45,
+    batch: { makes: 12, serves: 4, one: 'muffin', many: 'muffins' },
+    items: [['wmSrFlour', 220, 'c'], ['shortcutBacon', 250, 'p'], ['cottage', 350, 'p'], ['egg', 150, 'f'], ['eggWhite', 150, 'p'], ['corn', 150, 'c'], ['zucchini', 200, 'v'], ['cheddar', 60, 'f']],
+    extras: 'Chives, pepper, cooking spray',
+    steps: ['Fry the diced bacon until golden; grate the zucchini and squeeze it dry.', 'Mix the cottage cheese, eggs and egg whites, then fold in the flour, bacon, zucchini, corn and half the cheese.', 'Spoon into a sprayed 12-hole muffin tin and top with the rest of the cheese.', 'Bake at 190°C for 25 minutes until golden and firm.', 'Keeps 3 days in the fridge, or freeze and reheat from frozen until hot.'],
+  },
+  {
+    id: 'muffins-blueberry-yoghurt', complexity: 'Medium', slot: 'breakfast', cuisine: 'Everyday', name: 'Blueberry yoghurt protein muffins', mins: 35,
+    batch: { makes: 12, serves: 4, one: 'muffin', many: 'muffins' },
+    items: [['oats', 220, 'c'], ['whey', 90, 'p'], ['greekYogurt', 350, 'p'], ['egg', 100, 'f'], ['eggWhite', 100, 'p'], ['blueberries', 200, 'c'], ['honey', 40, 'c'], ['oliveOil', 40, 'f']],
+    extras: '2 tsp baking powder, vanilla, lemon zest, cooking spray',
+    steps: ['Blend the oats into a flour, then mix with the protein powder and baking powder.', 'Whisk in the yoghurt, eggs, egg whites, honey, oil, vanilla and lemon zest until just combined.', 'Fold in the blueberries and spoon into a sprayed 12-hole muffin tin.', 'Bake at 180°C for 18–20 minutes until a skewer comes out clean.', 'Keeps 3 days in the fridge, or freeze and reheat from frozen until hot.'],
+  },
+  {
+    id: 'muffins-banana-oat', complexity: 'Medium', slot: 'breakfast', cuisine: 'Everyday', name: 'Banana oat protein muffins', mins: 35,
+    batch: { makes: 12, serves: 4, one: 'muffin', many: 'muffins' },
+    items: [['oats', 220, 'c'], ['banana', 300, 'c'], ['whey', 100, 'p'], ['egg', 100, 'f'], ['eggWhite', 150, 'p'], ['greekYogurt', 200, 'p'], ['almonds', 80, 'f']],
+    extras: '2 tsp baking powder, cinnamon, cooking spray',
+    steps: ['Mash the banana and whisk with the eggs, egg whites and yoghurt.', 'Stir in the oats, protein powder, baking powder and cinnamon until just combined.', 'Spoon into a sprayed 12-hole muffin tin and scatter with chopped almonds.', 'Bake at 180°C for 18–20 minutes until a skewer comes out clean.', 'Keeps 3 days in the fridge, or freeze and reheat from frozen until hot.'],
+  },
+  {
+    id: 'muffins-choc-raspberry', complexity: 'Medium', slot: 'breakfast', cuisine: 'Everyday', name: 'Chocolate raspberry protein muffins', mins: 35,
+    batch: { makes: 12, serves: 4, one: 'muffin', many: 'muffins' },
+    items: [['oatFlour', 200, 'c'], ['cocoa', 30, 'v'], ['whey', 100, 'p'], ['greekYogurt', 350, 'p'], ['egg', 100, 'f'], ['eggWhite', 100, 'p'], ['raspberries', 200, 'v'], ['honey', 60, 'c'], ['darkChoc', 50, 'f'], ['oliveOil', 15, 'f']],
+    extras: '2 tsp baking powder, vanilla, cooking spray',
+    steps: ['Mix the flour, cocoa, protein powder and baking powder.', 'Whisk in the yoghurt, eggs, egg whites, honey, oil and vanilla until just combined, then fold in the raspberries.', 'Spoon into a sprayed 12-hole muffin tin and top with chopped chocolate.', 'Bake at 180°C for 18–20 minutes until just firm.', 'Keeps 3 days in the fridge, or freeze and reheat from frozen until hot.'],
+  },
+  {
+    id: 'muffins-apple-cinnamon', complexity: 'Medium', slot: 'breakfast', cuisine: 'Everyday', name: 'Apple cinnamon Weet-Bix muffins', mins: 35,
+    batch: { makes: 12, serves: 4, one: 'muffin', many: 'muffins' },
+    items: [['weetbix', 150, 'c'], ['apple', 300, 'c'], ['wmSrFlour', 80, 'c'], ['whey', 90, 'p'], ['greekYogurt', 300, 'p'], ['egg', 150, 'f'], ['eggWhite', 100, 'p'], ['honey', 30, 'c'], ['almonds', 75, 'f']],
+    extras: '2 tsp baking powder, cinnamon, cooking spray',
+    steps: ['Crush the Weet-Bix and mix with the flour, protein powder, baking powder and cinnamon.', 'Stir in the grated apple, yoghurt, eggs, egg whites and honey until just combined.', 'Spoon into a sprayed 12-hole muffin tin and scatter with chopped almonds.', 'Bake at 180°C for 20 minutes until a skewer comes out clean.', 'Keeps 3 days in the fridge, or freeze and reheat from frozen until hot.'],
+  },
+  {
+    id: 'berry-baked-oat-slice', complexity: 'Medium', slot: 'breakfast', cuisine: 'Everyday', name: 'Berry baked oat slice', mins: 45,
+    batch: { makes: 12, serves: 6, one: 'slice', many: 'slices' },
+    items: [['oats', 240, 'c'], ['milk', 300, 'v'], ['whey', 90, 'p'], ['egg', 100, 'f'], ['eggWhite', 200, 'p'], ['raspberries', 150, 'v'], ['blueberries', 150, 'v'], ['banana', 100, 'c'], ['almonds', 75, 'f']],
+    extras: '2 tsp baking powder, cinnamon, vanilla, baking paper',
+    steps: ['Mash the banana and whisk with the milk, eggs, egg whites, protein powder and vanilla.', 'Stir in the oats, baking powder, cinnamon and berries and pour into a lined tray.', 'Scatter with chopped almonds and bake at 180°C for 30–35 minutes until set.', 'Cool and cut into 12 slices. Keeps 3 days in the fridge, or freeze and reheat from frozen until hot.'],
+  },
+  {
+    id: 'freezer-breakfast-burrito', slot: 'breakfast', cuisine: 'Mexican', name: 'Freezer bacon & egg burrito', mins: 25,
+    items: [['wrap', 60, 'c'], ['egg', 100, 'f'], ['eggWhite', 100, 'p'], ['shortcutBacon', 40, 'p'], ['cheddar', 10, 'f'], ['capsicum', 50, 'v'], ['spinach', 30, 'v']],
+    extras: 'Smoked paprika, pepper, cooking spray, foil',
+    steps: ['Fry the diced bacon and capsicum in a lightly sprayed pan, then wilt in the spinach.', 'Add the whisked eggs, egg whites and paprika and scramble until set; cool.', 'Fill the wrap with the egg mix and cheese and roll up tightly.', 'Wrap and freeze for up to 2 months. Unwrap and reheat until hot right through.'],
+  },
+  // ---------- Meal prep: lunch ----------
+  {
+    id: 'prep-chicken-sweet-potato-beans', slot: 'lunch', cuisine: 'Everyday', name: 'Chicken, sweet potato & green bean prep box', mins: 40,
+    items: [['chicken', 155, 'p'], ['sweetPotato', 240, 'c'], ['greenBeans', 100, 'v'], ['oliveOil', 10, 'f']],
+    extras: 'Smoked paprika, garlic powder, salt, pepper',
+    steps: ['Toss the diced sweet potato in half the oil and roast at 200°C for 15 minutes.', 'Rub the chicken with the rest of the oil and the seasonings, add to the tray and roast 18–20 minutes until cooked through.', 'Steam the beans, slice the chicken and pack into containers.', 'Keeps 3 days in the fridge; reheat until hot.'],
+  },
+  {
+    id: 'prep-beef-burrito-bowl', slot: 'lunch', cuisine: 'Mexican', name: 'Beef burrito prep bowl', mins: 25,
+    items: [['beefMince', 150, 'p'], ['brownRice', 140, 'c'], ['blackBeans', 60, 'c'], ['corn', 40, 'c'], ['capsicum', 60, 'v'], ['salsa', 60, 'v'], ['cheddar', 12, 'f']],
+    extras: 'Cumin, smoked paprika, garlic powder, cooking spray',
+    steps: ['Brown the mince and diced capsicum in a lightly sprayed pan with the spices.', 'Stir in the beans, corn and salsa and simmer until thick.', 'Pack over the rice and top with cheese.', 'Keeps 3 days in the fridge; reheat until hot. Freezes well for up to 2 months.'],
+  },
+  {
+    id: 'prep-honey-soy-chicken', slot: 'lunch', cuisine: 'Asian', name: 'Honey soy chicken & broccoli prep box', mins: 25,
+    items: [['chicken', 155, 'p'], ['whiteRice', 160, 'c'], ['broccoli', 120, 'v'], ['soySauce', 15, 'v'], ['honey', 8, 'c'], ['sesameOil', 9, 'f']],
+    extras: 'Garlic, ginger, splash of water',
+    steps: ['Brown the diced chicken in the sesame oil until cooked through.', 'Add the garlic, ginger, soy sauce, honey and water and bubble until sticky.', 'Pack with the rice and steamed broccoli.', 'Keeps 3 days in the fridge; reheat until hot.'],
+  },
+  {
+    id: 'prep-greek-chicken-pasta', slot: 'lunch', cuisine: 'Greek', name: 'Greek chicken pasta salad jar', mins: 25,
+    items: [['chicken', 140, 'p'], ['dryPasta', 60, 'c'], ['cucumber', 80, 'v'], ['cherryTomato', 80, 'v'], ['feta', 20, 'f'], ['olives', 15, 'f'], ['lemon', 12, 'v'], ['oliveOil', 4, 'f']],
+    extras: 'Dried oregano, garlic powder, pepper',
+    steps: ['Cook the pasta, rinse under cold water and drain.', 'Pan-fry the chicken with the oregano and garlic powder until cooked through; cool and dice.', 'Shake the oil and lemon juice in the bottom of a jar, then layer the pasta, chicken, vegetables, olives and feta.', 'Keeps 3 days in the fridge; shake and eat cold.'],
+  },
+  {
+    id: 'prep-tofu-pumpkin-lentil', slot: 'lunch', cuisine: 'Everyday', name: 'Roast tofu, pumpkin & lentil prep box', mins: 40,
+    items: [['tofu', 180, 'p'], ['lentils', 130, 'c'], ['pumpkin', 180, 'c'], ['capsicum', 80, 'v'], ['spinach', 40, 'v'], ['tahini', 8, 'f'], ['lemon', 12, 'v']],
+    extras: 'Cumin, smoked paprika, garlic, cooking spray',
+    steps: ['Toss the cubed tofu, pumpkin and capsicum with the spices, spray lightly and roast at 200°C for 30 minutes.', 'Whisk the tahini, lemon juice and garlic with a little water.', 'Pack over the lentils and spinach with the dressing on the side.', 'Keeps 3 days in the fridge; reheat until hot.'],
+  },
+  {
+    id: 'prep-turkey-meatballs-couscous', slot: 'lunch', cuisine: 'Mediterranean', name: 'Turkey meatballs with couscous & zucchini', mins: 30,
+    items: [['turkeyBreastMince', 165, 'p'], ['couscous', 200, 'c'], ['zucchini', 120, 'v'], ['napoletana', 90, 'v'], ['oliveOil', 11, 'f']],
+    extras: 'Garlic powder, oregano, parsley, pepper',
+    steps: ['Mix the mince with the garlic powder, oregano and pepper and roll into small balls.', 'Brown in the oil, add the sliced zucchini and pasta sauce and simmer 10–12 minutes until cooked through.', 'Pack with the couscous and parsley.', 'Keeps 3 days in the fridge; reheat until hot. Freezes well for up to 2 months.'],
+  },
+  // ---------- Meal prep: dinner ----------
+  {
+    id: 'prep-beef-lentil-ragu', slot: 'dinner', cuisine: 'Italian', name: 'Freezer beef & lentil ragu with pasta', mins: 45,
+    items: [['beefMince', 140, 'p'], ['redLentils', 20, 'c'], ['dryPasta', 50, 'c'], ['cannedTomato', 200, 'v'], ['carrot', 50, 'v'], ['onion', 50, 'v'], ['garlic', 3, 'v'], ['oliveOil', 8, 'f']],
+    extras: 'Mixed herbs, pepper, splash of water',
+    steps: ['Soften the diced onion, carrot and garlic in the oil, then brown the mince.', 'Add the rinsed lentils, tomatoes, herbs and water and simmer 25 minutes until thick.', 'Serve over the pasta.', 'Keeps 3 days in the fridge; reheat until hot. Freezes well for up to 2 months.'],
+  },
+  {
+    id: 'prep-butter-chicken', slot: 'dinner', cuisine: 'Indian', name: 'Lighter butter chicken', mins: 35,
+    items: [['chicken', 160, 'p'], ['whiteRice', 170, 'c'], ['greekYogurt', 50, 'v'], ['cannedTomato', 120, 'v'], ['onion', 50, 'v'], ['butter', 7, 'f'], ['lightCream', 30, 'f']],
+    extras: 'Garam masala, turmeric, paprika, garlic, ginger',
+    steps: ['Coat the diced chicken in the yoghurt and spices.', 'Soften the onion, garlic and ginger in the butter, then add the chicken and brown.', 'Add the tomatoes and simmer 15 minutes until the chicken is cooked through, then stir in the cream.', 'Serve over the rice.', 'Keeps 3 days in the fridge; reheat until hot. Freezes well for up to 2 months.'],
+  },
+  {
+    id: 'prep-slow-cooker-salsa-chicken', slot: 'dinner', cuisine: 'Mexican', name: 'Slow cooker salsa chicken with rice', mins: 250,
+    items: [['chicken', 165, 'p'], ['salsa', 120, 'v'], ['blackBeans', 70, 'c'], ['corn', 50, 'c'], ['whiteRice', 110, 'c'], ['avocado', 60, 'f']],
+    extras: 'Cumin, smoked paprika, coriander',
+    steps: ['Put the chicken, salsa, beans, corn and spices in the slow cooker and cook on high for 4 hours.', 'Shred the chicken through the sauce.', 'Serve over the rice with avocado and coriander.', 'Keeps 3 days in the fridge or 2 months in the freezer; add the avocado fresh.'],
+  },
+  {
+    id: 'prep-turkey-cottage-pie', slot: 'dinner', cuisine: 'British', name: 'Turkey cottage pie with cauliflower mash', mins: 50,
+    items: [['turkeyBreastMince', 165, 'p'], ['potato', 220, 'c'], ['cauliflower', 120, 'v'], ['carrot', 60, 'v'], ['peas', 60, 'v'], ['beefStock', 100, 'v'], ['tomatoPaste', 15, 'v'], ['butter', 14, 'f']],
+    extras: 'Thyme, pepper, cooking spray',
+    steps: ['Boil the potato and cauliflower until tender, then mash with half the butter.', 'Brown the mince in a sprayed pan, add the diced carrot, peas, stock, tomato paste and thyme and simmer 10 minutes.', 'Top with the mash, dot with the rest of the butter and bake at 200°C for 20 minutes.', 'Keeps 3 days in the fridge; reheat until hot. Freezes well for up to 2 months.'],
+  },
+  {
+    id: 'prep-chicken-risoni-soup', slot: 'dinner', cuisine: 'Italian', name: 'Freezer chicken, vegetable & risoni soup', mins: 35,
+    items: [['chicken', 160, 'p'], ['risoni', 60, 'c'], ['carrot', 80, 'v'], ['celery', 60, 'v'], ['zucchini', 80, 'v'], ['onion', 50, 'v'], ['chickenStock', 400, 'v'], ['oliveOil', 9, 'f'], ['parmesan', 8, 'f']],
+    extras: 'Thyme, lemon, pepper',
+    steps: ['Soften the diced vegetables in the oil.', 'Add the stock, thyme and chicken and simmer 15 minutes until cooked through, then lift out and shred the chicken.', 'Cook the risoni in the soup until tender and return the chicken.', 'Serve with parmesan. Keeps 3 days in the fridge; reheat until hot. Freezes well for up to 2 months.'],
+  },
+  {
+    id: 'prep-tofu-peanut-pumpkin-curry', slot: 'dinner', cuisine: 'Thai', name: 'Tofu, peanut & pumpkin curry', mins: 35,
+    items: [['tofu', 185, 'p'], ['brownRice', 150, 'c'], ['pumpkin', 130, 'c'], ['greenBeans', 80, 'v'], ['coconutMilk', 50, 'v'], ['peanutButter', 6, 'f'], ['soySauce', 12, 'v']],
+    extras: 'Curry powder, garlic, ginger, lime, splash of water, cooking spray',
+    steps: ['Brown the cubed tofu in a sprayed pan and set aside.', 'Cook the garlic, ginger and curry powder for 1 minute, then add the pumpkin, coconut milk, soy sauce, peanut butter and water.', 'Simmer 12–15 minutes until tender, adding the beans and tofu for the last 5.', 'Serve over the rice with lime.', 'Keeps 3 days in the fridge; reheat until hot.'],
+  },
+  // ---------- Meal prep: snacks ----------
+  {
+    id: 'prep-date-oat-balls', slot: 'snack', cuisine: 'Everyday', name: 'Date & oat protein balls', mins: 15,
+    batch: { makes: 12, serves: 6, one: 'ball', many: 'balls' },
+    items: [['oats', 110, 'c'], ['dates', 90, 'c'], ['whey', 100, 'p'], ['peanutButter', 70, 'f']],
+    extras: 'Cinnamon, pinch of salt, splash of water',
+    steps: ['Blend the dates with a little hot water until smooth.', 'Mix in the oats, protein powder, peanut butter, cinnamon and salt, adding water until it holds together.', 'Roll into 12 balls and chill for 30 minutes.', 'Keeps a week in the fridge or 2 months in the freezer.'],
+  },
+  {
+    id: 'prep-peanut-choc-bars', slot: 'snack', cuisine: 'Everyday', name: 'No-bake peanut choc protein bars', mins: 20,
+    batch: { makes: 12, serves: 12, one: 'bar', many: 'bars' },
+    items: [['oats', 170, 'c'], ['whey', 140, 'p'], ['peanutButter', 80, 'f'], ['honey', 90, 'c'], ['milk', 80, 'v'], ['darkChoc', 40, 'f']],
+    extras: 'Pinch of salt, baking paper',
+    steps: ['Warm the peanut butter and honey until runny.', 'Stir in the oats, protein powder, salt and enough milk to make a firm dough, then press into a lined tin.', 'Spread with the melted chocolate, chill for 2 hours and cut into 12 bars.', 'Keeps a week in the fridge or 2 months in the freezer.'],
+  },
+  {
+    id: 'prep-zucchini-feta-muffins', complexity: 'Medium', slot: 'snack', cuisine: 'Everyday', name: 'Zucchini & feta snack muffins', mins: 40,
+    batch: { makes: 12, serves: 6, one: 'muffin', many: 'muffins' },
+    items: [['wmSrFlour', 230, 'c'], ['zucchini', 250, 'v'], ['cottage', 300, 'p'], ['egg', 100, 'f'], ['eggWhite', 200, 'p'], ['feta', 100, 'f'], ['oliveOil', 15, 'f'], ['springOnion', 30, 'v']],
+    extras: 'Dill, pepper, cooking spray',
+    steps: ['Grate the zucchini and squeeze it dry.', 'Mix the cottage cheese, eggs, egg whites, oil, spring onion and dill, then fold in the flour, zucchini and feta.', 'Spoon into a sprayed 12-hole muffin tin and bake at 190°C for 25 minutes until golden.', 'Keeps 3 days in the fridge, or freeze and reheat from frozen until hot.'],
+  },
+  {
+    id: 'prep-turkey-cheese-box', slot: 'snack', cuisine: 'Everyday', name: 'Turkey, cheese & strawberry snack box', mins: 5,
+    items: [['turkey', 75, 'p'], ['stringCheese', 20, 'f'], ['strawberries', 80, 'v'], ['riceCakes', 20, 'c'], ['cucumber', 60, 'v']],
+    extras: '',
+    steps: ['Slice the cheese and cucumber.', 'Pack with the rolled-up turkey and strawberries, keeping the rice cakes separate so they stay crisp.', 'Keeps 2 days in the fridge.'],
+  },
+  {
+    id: 'prep-raspberry-chia-pots', slot: 'snack', cuisine: 'Everyday', name: 'Raspberry chia yoghurt pots', mins: 5,
+    items: [['greekYogurt', 170, 'p'], ['whey', 8, 'p'], ['raspberries', 80, 'v'], ['chia', 13, 'f'], ['honey', 10, 'c'], ['milk', 40, 'v']],
+    extras: 'Vanilla',
+    steps: ['Mix the yoghurt, protein powder, milk, chia, honey and vanilla in a jar.', 'Stir through the frozen raspberries and refrigerate for at least 2 hours.', 'Keeps 3 days in the fridge.'],
   },
   // ---------- Quick air fryer meals (branded convenience products) ----------
   {
