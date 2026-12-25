@@ -369,6 +369,46 @@
     return out;
   }
 
+  // Can be made ahead: whole batches, and recipes whose name or method says so.
+  const PREP_WORDS = /overnight|slow cooker|meal[- ]prep|prep b|dump bake|freezer|keeps (a|2|3|4|5) |freezes well/i;
+  const isMealPrep = (r) => !!r.batch || PREP_WORDS.test([r.name].concat(r.steps).join(' '));
+
+  // Every recipe for a meal that the user's diet, allergies and dislikes allow,
+  // best fit first: [{ recipe, fit, fits }]. fit is portioned for the plan (or a
+  // day's meals) when given; fits marks the ones the swap rotation would offer.
+  function browseMeals(slotKey, targets, prefs, favourites, plan) {
+    const slot = SLOTS.find((s) => s.key === slotKey);
+    const allowed = RECIPES.filter((r) => r.slot === slotKey && recipeAllowed(r, prefs));
+    if (!allowed.length) return [];
+    const good = new Set(candidates(allowed, slotTarget(targets, slot.share), prefs, favourites || []).map((x) => x.fit.id));
+    return allowed.map((recipe) => ({ recipe, fit: fitFor(recipe.id, targets, plan), fits: good.has(recipe.id) }))
+      .sort((a, b) => a.fit.error - b.fit.error);
+  }
+
+  // Narrow a browseMeals list. filters: { q, levels: [], maxMins, cuisine, and
+  // true/false for fits, protein, prep, favourite, vegetarian, vegan, noGluten, noDairy }.
+  function filterMeals(list, filters, favourites) {
+    const f = filters || {};
+    const words = (f.q || '').toLowerCase().split(/\s+/).filter(Boolean);
+    const without = (r, flags) => r.items.every(([food]) => !FOODS[food].flags.some((x) => flags.includes(x)));
+    return list.filter(({ recipe: r, fit, fits }) => {
+      if (f.fits && !fits) return false;
+      if (f.levels && f.levels.length && !f.levels.includes(complexityOf(r))) return false;
+      if (f.maxMins && r.mins > f.maxMins) return false;
+      if (f.cuisine && r.cuisine !== f.cuisine) return false;
+      if (f.protein && fit.macros.p * 4 < fit.macros.kcal * 0.3) return false;
+      if (f.prep && !isMealPrep(r)) return false;
+      if (f.favourite && !(favourites || []).includes(r.id)) return false;
+      if (f.vegetarian && !without(r, DIETS.vegetarian)) return false;
+      if (f.vegan && !without(r, DIETS.vegan)) return false;
+      if (f.noGluten && !without(r, ['gluten'])) return false;
+      if (f.noDairy && !without(r, ['dairy'])) return false;
+      if (!words.length) return true;
+      const text = [r.name, r.cuisine].concat(r.items.map(([food]) => FOODS[food].name)).join(' ').toLowerCase();
+      return words.every((w) => text.includes(w));
+    });
+  }
+
   function emptyHistory() {
     const h = {};
     SLOTS.forEach((s) => { h[s.key] = []; });
@@ -555,6 +595,7 @@
     recipeById: (id) => RECIPES.find((r) => r.id === id),
     normalizePrefs, recipeAllowed,
     generateDay, swapMeal, prevMeal, cyclePosition, undoSwap, setMeal, fitFor, enforcePrefs, slotVariety,
+    browseMeals, filterMeals, isMealPrep,
     dayTotals, calculateTargets, dayDeviation, DAY_TOLERANCE,
   };
 })();

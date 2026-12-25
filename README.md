@@ -7,6 +7,7 @@ A mobile-first web app. You enter your daily calories, protein, carbs and fat, a
 - Daily macro targets, plus an optional calculator (Mifflin–St Jeor) that fills them in for you
 - Each recipe's protein, carb and fat ingredients are scaled separately to fit its meal's share of the day (breakfast 25%, lunch 30%, snack 15%, dinner 30%), then rounded to practical amounts
 - **Complexity:** every meal is marked Easy, Medium or Advanced, based on its ingredients, steps and hands-on time
+- **Find:** search a meal's recipes by name or ingredient, and filter by difficulty, time, cuisine, high protein, meal prep, favourites, diet or no gluten/dairy. Also available when filling a day in the Week tab
 - **Favourites:** heart any meal. Recall it from the Favourites tab or from the "Favourites" button on a meal card. Favourites also come up more often in new plans
 - **Preferences** (Me tab):
   - Diet: vegetarian or vegan

@@ -127,6 +127,7 @@
   }
 
   const ICONS = {
+    search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></svg>',
     heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>',
     swap: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h13l-3-3M20 17H7l3 3" /></svg>',
     back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" /></svg>',
@@ -402,6 +403,7 @@
       <div class="meal-actions">
         ${pos && pos.count > 1 ? `<button class="btn" type="button" data-undo="${slot.key}">${ICONS.back} Back</button>` : ''}
         <button class="btn" type="button" data-swap="${slot.key}">${ICONS.swap} Swap</button>
+        <button class="btn" type="button" data-find="${slot.key}">${ICONS.search} Find</button>
         ${hasFavs ? `<button class="btn" type="button" data-pick="${slot.key}">${ICONS.heart} Favourites</button>` : ''}
       </div>
     </article>`;
@@ -456,7 +458,10 @@
     const pick = e.target.closest('[data-pick]');
     const cart = e.target.closest('[data-cart]');
     const week = e.target.closest('[data-week]');
-    if (week) {
+    const find = e.target.closest('[data-find]');
+    if (find) {
+      openFinder(find.dataset.find);
+    } else if (week) {
       pickDaysForRecipe(d.plan.meals[week.dataset.week].id);
     } else if (cart) {
       addToCart([d.plan.meals[cart.dataset.cart]]);
@@ -570,6 +575,101 @@
   $('#sheet-close').addEventListener('click', () => sheet.close());
   sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
 
+  // ---------- Find a meal: search and filters ----------
+  const FIND_PAGE = 20;
+  const FIND_TIMES = [10, 20, 30];
+  const FIND_TAGS = [
+    ['fits', 'Fits my targets'], ['protein', 'High protein'], ['prep', 'Meal prep'], ['favourite', 'Favourites'],
+    ['vegetarian', 'Vegetarian'], ['vegan', 'Vegan'], ['noGluten', 'No gluten'], ['noDairy', 'No dairy'],
+  ];
+  let finder = null;
+
+  // dayKey: fill that day of the week instead of today's plan.
+  function openFinder(slotKey, dayKey) {
+    const d = state.data;
+    const day = dayKey ? { meals: d.week[dayKey] } : d.plan;
+    const label = slotLabel(slotKey).toLowerCase();
+    finder = {
+      slotKey, dayKey, shown: FIND_PAGE, filters: { fits: true, levels: [] },
+      list: P.browseMeals(slotKey, d.targets, d.prefs, d.favourites, day),
+      current: day.meals[slotKey] && day.meals[slotKey].id,
+    };
+    if (dayKey) fillTarget = { dayKey, slotKey };
+    const cuisines = {};
+    finder.list.forEach(({ recipe: r }) => { cuisines[r.cuisine] = (cuisines[r.cuisine] || 0) + 1; });
+    const pill = (type, attrs, text) => `<label class="pill"><input type="${type}" ${attrs}><span>${text}</span></label>`;
+    const tag = ([k, text]) => pill('checkbox', `data-find-tag="${k}"${finder.filters[k] ? ' checked' : ''}`, text);
+    $('#sheet-title').textContent = `Find a ${label}${dayKey ? ' for ' + W.dayLabel(dayKey) : ''}`;
+    $('#sheet-body').innerHTML = `<div id="finder">
+      <input class="search" type="search" data-find-q placeholder="Search meals or ingredients" aria-label="Search meals or ingredients" autocomplete="off">
+      <div class="find-group" role="group" aria-label="Difficulty">${P.COMPLEXITIES.map((l) => pill('checkbox', `data-find-level="${l}"`, l)).join('')}</div>
+      <div class="find-group" role="group" aria-label="Time">${pill('radio', 'name="find-time" value="" checked', 'Any time')}${FIND_TIMES.map((n) => pill('radio', `name="find-time" value="${n}"`, `≤ ${n} min`)).join('')}</div>
+      <div class="find-group" role="group" aria-label="Type">${FIND_TAGS.slice(0, 3).map(tag).join('')}</div>
+      <details class="find-more"><summary>More filters</summary>
+      <div class="find-group" role="group" aria-label="Favourites and diet">${FIND_TAGS.slice(3).map(tag).join('')}</div>
+      <select data-find-cuisine aria-label="Cuisine"><option value="">All cuisines</option>${Object.keys(cuisines).sort().map((c) => `<option value="${esc(c)}">${esc(c)} (${cuisines[c]})</option>`).join('')}</select>
+      </details>
+      <div class="find-count"><span class="hint" id="find-count" role="status"></span><button class="btn btn-link btn-sm" type="button" data-find-clear>Clear filters</button></div>
+      <div id="find-results"></div>
+    </div>`;
+    renderFinder();
+    if (!sheet.open) sheet.showModal();
+    sheet.scrollTop = 0;
+  }
+
+  function renderFinder() {
+    const { list, filters, shown, current, dayKey } = finder;
+    const found = P.filterMeals(list, filters, state.data.favourites);
+    $('#find-count').textContent = `${found.length} of ${list.length} meals`;
+    const more = FIND_TAGS.slice(3).filter(([k]) => filters[k]).length + (filters.cuisine ? 1 : 0);
+    $('.find-more > summary').textContent = 'More filters' + (more ? ` (${more})` : '');
+    $('[data-find-clear]').hidden = found.length === list.length;
+    $('#find-results').innerHTML = found.slice(0, shown).map(({ recipe: r, fit, fits }) => `<div class="find-item">
+        <div class="fav-row">
+          <div class="fav-main">
+            <p class="fav-name">${esc(r.name)}</p>
+            <p class="fav-meta">${esc(r.cuisine)} · ${r.mins} min · ${P.complexityOf(r)}${fit.pieces ? ' · ' + esc(piecesText(r.batch, fit.pieces)) : ''}${fits ? '' : ' · <span class="warn-text">may miss your targets</span>'}</p>
+            <div class="chips">${chips(fit.macros)}</div>
+          </div>
+          <div class="fav-actions">${r.id === current ? '<span class="hint">Current</span>'
+            : `<button class="btn btn-ghost btn-sm" type="button" ${dayKey ? 'data-fill' : 'data-use'}="${r.id}" aria-label="Use ${esc(r.name)}">Use</button>`}</div>
+        </div>
+        ${recipeDetails(r, fit)}
+      </div>`).join('') + (found.length > shown ? '<button class="btn btn-ghost btn-block" type="button" data-find-more>Show more</button>' : '') +
+      (found.length ? '' : '<p class="empty">No meals match. Try removing a filter.</p>');
+  }
+
+  $('#sheet-body').addEventListener('input', (e) => {
+    const t = e.target;
+    if (!finder || !t.closest('#finder')) return;
+    const f = finder.filters;
+    if (t.matches('[data-find-q]')) f.q = t.value;
+    else if (t.dataset.findLevel) f.levels = [...document.querySelectorAll('[data-find-level]:checked')].map((x) => x.dataset.findLevel);
+    else if (t.name === 'find-time') f.maxMins = +t.value || 0;
+    else if (t.dataset.findTag) f[t.dataset.findTag] = t.checked;
+    else if (t.matches('[data-find-cuisine]')) f.cuisine = t.value;
+    finder.shown = FIND_PAGE;
+    renderFinder();
+  });
+
+  $('#sheet-body').addEventListener('click', (e) => {
+    if (e.target.closest('[data-find-week]')) {
+      openFinder(fillTarget.slotKey, fillTarget.dayKey);
+    } else if (e.target.closest('[data-find-more]')) {
+      finder.shown += FIND_PAGE;
+      renderFinder();
+    } else if (e.target.closest('[data-find-clear]')) {
+      const box = $('#finder');
+      box.querySelector('[data-find-q]').value = '';
+      box.querySelector('[data-find-cuisine]').value = '';
+      box.querySelectorAll('input[type=checkbox]').forEach((x) => { x.checked = false; });
+      box.querySelector('input[name="find-time"][value=""]').checked = true;
+      finder.filters = { levels: [] };
+      finder.shown = FIND_PAGE;
+      renderFinder();
+    }
+  });
+
   // ---------- Week calendar ----------
   const isToday = (dayKey) => dayKey === W.todayKey();
   const listNames = (names) => (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]);
@@ -638,6 +738,7 @@
     $('#sheet-title').textContent = `${slotLabel(slotKey)} on ${W.dayLabel(dayKey)}`;
     $('#sheet-body').innerHTML = `
       <button class="btn btn-ghost btn-block" type="button" data-fill-suggest>${ICONS.swap} Suggest a ${slotLabel(slotKey).toLowerCase()}</button>
+      <button class="btn btn-ghost btn-block" type="button" data-find-week>${ICONS.search} Find a ${slotLabel(slotKey).toLowerCase()}</button>
       ${choices.map((id) => {
         const r = P.recipeById(id);
         const fit = W.fitForDay(d.week, dayKey, id, d.targets);

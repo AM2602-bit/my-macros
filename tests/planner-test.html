@@ -33,6 +33,25 @@ try {
   check('every recipe has a complexity', Object.keys(levels).every((l) => P.COMPLEXITIES.includes(l)) && P.COMPLEXITIES.every((l) => levels[l] >= 10), JSON.stringify(levels));
   check('complexity override wins', P.complexityOf({ complexity: 'Easy', mins: 60, items: Array(20), steps: Array(9) }) === 'Easy');
 
+  // Finding meals: filters narrow the list, combine, and respect preferences.
+  {
+    const ft = { kcal: 2000, p: 150, c: 200, f: 67 };
+    const all = P.browseMeals('breakfast', ft, prefs, []);
+    const find = (f, favs) => P.filterMeals(all, f, favs).map((x) => x.recipe);
+    const has = (r, flags) => r.items.some(([food]) => FOODS[food].flags.some((x) => flags.includes(x)));
+    check('find: no filters lists every breakfast', find({}).length === RECIPES.filter((r) => r.slot === 'breakfast').length, all.length + ' breakfasts');
+    check('find: fits matches the swap count', find({ fits: true }).length === P.slotVariety(ft, prefs, []).breakfast.cycling);
+    const quick = find({ levels: ['Easy'], maxMins: 10 });
+    check('find: difficulty and time combine', quick.length > 10 && quick.every((r) => P.complexityOf(r) === 'Easy' && r.mins <= 10), quick.length + ' found');
+    check('find: search matches names and ingredients', find({ q: 'baked OATS' }).some((r) => r.id === 'baked-oats-choc-pb') && find({ q: 'raspberries' }).every((r) => r.items.some(([f]) => f === 'raspberries') || /raspberries/i.test(r.name)) && !find({ q: 'zzzz' }).length);
+    const vegan = find({ vegan: true, noGluten: true });
+    check('find: vegan and no gluten', vegan.length > 0 && vegan.every((r) => !has(r, ['meat', 'fish', 'shellfish', 'dairy', 'egg', 'honey', 'gluten'])), vegan.length + ' found');
+    check('find: favourites', find({ favourite: true }, ['pb-smoothie']).map((r) => r.id).join() === 'pb-smoothie');
+    check('find: meal prep and cuisine', find({ prep: true }).some((r) => r.id === 'muffins-banana-oat') && find({ cuisine: 'Mexican' }).every((r) => r.cuisine === 'Mexican'));
+    const df = P.browseMeals('dinner', ft, P.normalizePrefs({ allergies: ['dairy'] }), []);
+    check('find: allergies always apply', df.length > 0 && !df.some((x) => has(x.recipe, ['dairy'])));
+  }
+
   // Targets spread across small to large eaters.
   const targetsList = [];
   [1400, 1700, 2000, 2300, 2600, 3000, 3400].forEach((kcal) => {
