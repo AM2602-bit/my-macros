@@ -9,6 +9,7 @@ A mobile-first web app. You enter your daily calories, protein, carbs and fat, a
 - **Complexity:** every meal is marked Easy, Medium or Advanced, based on its ingredients, steps and hands-on time
 - **Find:** search a meal's recipes by name or ingredient, and filter by difficulty, time, cuisine, high protein, meal prep, favourites, diet or no gluten/dairy. Also available when filling a day in the Week tab
 - **My recipes:** create your own recipes in the Favourites tab. Pick ingredients (or add your own from a nutrition label), and macros per serve are calculated as you type. They're private to your account and work in plans, Find, Week and Shopping
+- **Report an issue:** every built-in recipe has a report link. Reports are reviewed daily and the reply shows under Me
 - **Favourites:** heart any meal. Recall it from the Favourites tab or from the "Favourites" button on a meal card. Favourites also come up more often in new plans
 - **Preferences** (Me tab):
   - Diet: vegetarian or vegan
@@ -46,6 +47,7 @@ Accounts and per-user data use [Supabase](https://supabase.com) (free tier). Unt
 
    Under **Authentication → Providers → Email**, choose whether new users must confirm their email (**Confirm email**).
 4. **Deploy the admin function:** **Edge Functions → Deploy a new function → Via Editor**. Name it `admin-users`, replace the sample code with [`supabase/functions/admin-users/index.ts`](supabase/functions/admin-users/index.ts), and click **Deploy**. It handles creating, disabling and deleting users and setting passwords, using a key that never leaves Supabase.
+   **Recipe reports:** also run [`supabase/recipe-reports.sql`](supabase/recipe-reports.sql) in the SQL Editor. It ends by showing a review key, used only by the daily review to read and answer reports. Keep it out of the app and the repo.
 5. **Connect the app:** **Project Settings → API**. Copy the **Project URL** and the **anon public** key into [`js/supabase-config.js`](js/supabase-config.js):
    ```js
    window.SUPABASE_CONFIG = {
@@ -98,6 +100,7 @@ Run `serve.ps1`, then open http://localhost:8000/tests/accounts-test.html. It ru
 | `sw.js` | Offline caching. Bump `VERSION` when you change app files |
 | `admin/` | Admin app (user management) |
 | `supabase/schema.sql` | Tables and row-level security rules to run in Supabase |
+| `supabase/recipe-reports.sql` | Recipe issue reports: table, security rules and the review key |
 | `supabase/functions/admin-users/` | Edge Function for admin-only account changes |
 | `tests/` | Browser test suite for accounts and the admin app |
 | `deploy.ps1` | Deploys to the web host (cPanel Git over HTTPS, or FTPS) |

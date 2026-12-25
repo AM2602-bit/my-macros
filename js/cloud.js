@@ -113,11 +113,29 @@
     }, 800);
   }
 
+  const reportsMissing = (error) => /recipe_reports/.test(error.message || '') && /schema cache|does not exist/i.test(error.message || '');
+
+  // Sends a recipe issue: { recipe_id, recipe_name, category, details, portion }.
+  async function sendReport(report) {
+    const { error } = await client.from('recipe_reports').insert(report);
+    if (error && reportsMissing(error)) throw new Error("Reporting isn't set up yet. Please try again later.");
+    if (error) fail(error);
+  }
+
+  // The user's latest reports with any replies, newest first.
+  async function myReports(uid) {
+    const { data, error } = await client.from('recipe_reports')
+      .select('id, recipe_id, recipe_name, category, details, status, reply, created_at')
+      .eq('user_id', uid).order('created_at', { ascending: false }).limit(20);
+    if (error) fail(error);
+    return data;
+  }
+
   window.Cloud = {
     enabled,
     allowSignup: !!(config && config.allowSignup),
     allowGuest: !!(config && config.allowGuest),
     init, signIn, signUp, signOut, resetPassword, updatePassword, updateDisplayName,
-    profile, load, save,
+    profile, load, save, sendReport, myReports,
   };
 })();

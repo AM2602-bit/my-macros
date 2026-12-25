@@ -585,3 +585,8 @@ input[type="text"]:focus, input[type="email"]:focus, input[type="password"]:focu
 .rf-macros .fav-name { margin-bottom: 6px; }
 .rf-macros .chip { background: var(--brand-soft); }
 #rf-items .hint { margin: 0 0 12px; }
+
+/* Recipe reports */
+.recipe [data-report] { margin-top: 10px; padding-left: 0; }
+.report-text, .report-reply { margin: 6px 0 0; font-size: .9rem; overflow-wrap: anywhere; white-space: pre-line; }
+.report-reply { padding: 8px 12px; border-radius: 10px; background: var(--brand-soft); }

@@ -346,6 +346,7 @@
         ${recipe.extras ? `<p class="extras">Plus: ${esc(recipe.extras)}</p>` : ''}
         ${recipe.steps.length ? `<h4>Method</h4>
         <ol class="steps">${recipe.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
+        ${reportButton(recipe)}
       </div>`;
   }
 
@@ -996,6 +997,103 @@
     draft = null;
     if (kept.dirty) toast('Recipe not saved', { label: 'Keep editing', run: () => { draft = kept; showEditor(); } });
   });
+
+  // ---------- Report an issue with a recipe ----------
+  const REPORT_CATEGORIES = [
+    ['amounts', 'Ingredients or amounts'], ['method', 'Method or cooking time'], ['macros', 'Calories or macros'],
+    ['allergens', 'Allergy or diet'], ['taste', 'Taste or texture'], ['other', 'Something else'],
+  ];
+  const REPORT_STATUS = { new: 'Waiting for review', fixed: 'Recipe updated', declined: 'Reviewed, no change' };
+  let report = null; // the report being written: { recipe, portion, category, details }
+
+  // Reports go to the app's database, so they need an account. Your own recipes can just be edited.
+  const reportButton = (r) => (Cloud.enabled && state.user && r.source !== 'user'
+    ? `<button class="btn btn-link btn-sm" type="button" data-report="${r.id}">Report an issue with this recipe</button>` : '');
+
+  function openReport() {
+    finder = null;
+    $('#sheet-title').textContent = 'Report an issue';
+    $('#sheet-body').innerHTML = `<form id="report-form" class="recipe-form" novalidate>
+      <p class="fav-name">${esc(report.recipe.name)}</p>
+      <label class="field"><span>What's it about?</span><select name="category">${REPORT_CATEGORIES.map(([k, label]) => `<option value="${k}"${k === report.category ? ' selected' : ''}>${label}</option>`).join('')}</select></label>
+      <label class="field"><span>What's wrong, and what would fix it?</span><textarea name="details" rows="5" maxlength="1000" placeholder="e.g. Too dry. It needs about 100 ml more milk.">${esc(report.details)}</textarea></label>
+      <p class="hint">Reports are reviewed daily. You'll see the answer under Me.</p>
+      <p class="hint warn" id="report-error" role="alert"></p>
+      <button class="btn btn-primary btn-block" type="submit">Send report</button>
+    </form>`;
+    if (!sheet.open) sheet.showModal();
+    sheet.scrollTop = 0;
+  }
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-report]');
+    if (!b) return;
+    // The amounts on screen, since portions are different for everyone.
+    const portion = [...b.closest('.recipe').querySelectorAll('.ingredients li')]
+      .map((li) => [...li.children].map((x) => x.textContent).join(': ')).join('\n').slice(0, 2000);
+    report = { recipe: P.recipeById(b.dataset.report), portion, category: 'amounts', details: '' };
+    openReport();
+  });
+
+  $('#sheet-body').addEventListener('input', (e) => {
+    if (report && e.target.closest('#report-form')) report[e.target.name] = e.target.value;
+  });
+
+  $('#sheet-body').addEventListener('submit', async (e) => {
+    if (e.target.id !== 'report-form') return;
+    e.preventDefault();
+    const sending = report;
+    const btn = e.target.querySelector('[type="submit"]');
+    const err = e.target.querySelector('#report-error');
+    if (sending.details.trim().length < 5) { err.textContent = 'Write a few words about what\'s wrong.'; return; }
+    err.textContent = '';
+    btn.disabled = true;
+    try {
+      await Cloud.sendReport({
+        recipe_id: sending.recipe.id, recipe_name: sending.recipe.name,
+        category: sending.category, details: sending.details.trim(), portion: sending.portion,
+      });
+      if (report === sending) {
+        report = null;
+        sheet.close();
+      }
+      toast('Report sent. Thanks!');
+      if (state.view === 'me') renderReports();
+    } catch (ex) {
+      err.textContent = ex.message;
+      btn.disabled = false;
+    }
+  });
+
+  sheet.addEventListener('close', () => {
+    if (!report) return;
+    const kept = report;
+    report = null;
+    if (kept.details.trim()) toast('Report not sent', { label: 'Keep writing', run: () => { report = kept; openReport(); } });
+  });
+
+  async function renderReports() {
+    const el = $('#my-reports');
+    const user = state.user;
+    el.hidden = true;
+    el.innerHTML = '';
+    if (!Cloud.enabled || !user || user.offline) return;
+    let list;
+    try {
+      list = await Cloud.myReports(user.uid);
+    } catch (e) {
+      console.warn('Reports unavailable', e);
+      return;
+    }
+    if (state.user !== user || !list.length) return;
+    el.innerHTML = `<h2>My recipe reports</h2>${list.map((r) => `<div class="my-row">
+      <p class="fav-name">${esc(r.recipe_name)}</p>
+      <p class="fav-meta">${esc(new Date(r.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))} · ${esc(REPORT_STATUS[r.status] || r.status)}</p>
+      <p class="report-text">${esc(r.details)}</p>
+      ${r.reply ? `<p class="report-reply"><b>Reply:</b> ${esc(r.reply)}</p>` : ''}
+    </div>`).join('')}`;
+    el.hidden = false;
+  }
 
   // ---------- Week calendar ----------
   const isToday = (dayKey) => dayKey === W.todayKey();
@@ -1674,6 +1772,7 @@
   function renderMe() {
     renderAccount();
     renderPrefs();
+    renderReports();
   }
 
   function prefsUpdated() {

@@ -38,9 +38,10 @@ function mockSupabase() {
       from(table) {
         const filters = []; let op = 'select'; let payload;
         const rows = () => DB[table].filter((r) => filters.every(([c, v]) => r[c] === v));
-        const visible = (r) => { const u = me(); if (!u) return false; if (isAdmin()) return true; const owner = r.id || r.user_id; const p = DB.profiles.find((x) => x.id === u.id); return owner === u.id && (table === 'profiles' || !p.disabled); };
+        const visible = (r) => { const u = me(); if (!u) return false; if (isAdmin()) return true; const owner = r.user_id || r.id; const p = DB.profiles.find((x) => x.id === u.id); return owner === u.id && (table === 'profiles' || !p.disabled); };
         const run = async (single) => {
           if (op === 'select') { const d = rows().filter(visible).map((r) => JSON.parse(JSON.stringify(r))); return { data: single ? d[0] || null : d, error: null }; }
+          if (op === 'insert') { if (DB.failReports) return { error: { message: 'Failed to fetch' } }; DB[table].push(Object.assign({ id: uuid(), user_id: me().id, status: 'new', reply: null, created_at: new Date().toISOString() }, payload)); return { data: null, error: null }; }
           if (op === 'update') { rows().filter(visible).forEach((r) => Object.assign(r, payload)); return { data: null, error: null }; }
           if (op === 'upsert') {
             const key = table === 'profiles' ? 'id' : 'user_id';
@@ -51,7 +52,7 @@ function mockSupabase() {
           }
         };
         const b = {
-          select() { return b; }, eq(c, v) { filters.push([c, v]); return b; },
+          select() { return b; }, order() { return b; }, limit() { return b; }, insert(o) { op = 'insert'; payload = o; return b; }, eq(c, v) { filters.push([c, v]); return b; },
           update(o) { op = 'update'; payload = o; return b; }, upsert(o) { op = 'upsert'; payload = o; return b; },
           maybeSingle() { return run(true); }, single() { return run(true); },
           then(res, rej) { return run(false).then(res, rej); },
@@ -96,7 +97,7 @@ function mockSupabase() {
 }
 
 window.__db = {
-  users: [], profiles: [], user_data: [], emails: [], confirmEmail: false,
+  users: [], profiles: [], user_data: [], recipe_reports: [], emails: [], confirmEmail: false,
   createUser(email, password, name, confirmed) {
     const u = { id: 'u' + Math.random().toString(36).slice(2, 10), email: email.toLowerCase(), password, meta: { display_name: name || '' }, confirmed, banned: false, created_at: new Date().toISOString(), last_sign_in_at: null };
     this.users.push(u);
@@ -192,6 +193,23 @@ async function load(path, base) {
     const own = DB.user_data.find((r) => r.user_id === sam.id).data.myRecipes;
     check('own recipe: saved to the account', own.length === 1 && own[0].serves === 2 && own[0].items[0][1] === 400);
     check('own recipe: listed, markup escaped', q('#my-recipes').textContent.includes('stew') && !q('#my-recipes img'));
+
+    // Report an issue with a recipe.
+    q('#tabbar [data-view="plan"]').click();
+    const reported = q('.meal h3').textContent;
+    q('.meal [data-report]').click();
+    q('#report-form').requestSubmit();
+    check('report: needs some text', DB.recipe_reports.length === 0 && q('#report-error').textContent !== '');
+    type(q('#report-form [name="details"]'), 'Too dry <img src=x>, add more milk');
+    DB.failReports = true; q('#report-form').requestSubmit(); await wait(50);
+    check('report: offline keeps the text', q('#sheet').open && /connection/.test(q('#report-error').textContent) && q('#report-form [name="details"]').value.includes('dry'));
+    DB.failReports = false; q('#report-form').requestSubmit(); await wait(50);
+    const rep = DB.recipe_reports[0];
+    check('report: sent with the recipe and amounts', rep && !q('#sheet').open && rep.recipe_name === reported && rep.category === 'amounts' && rep.portion.includes(': '), rep && rep.portion.split('\n')[0]);
+    Object.assign(rep, { status: 'fixed', reply: 'More milk added.' });
+    q('#tabbar [data-view="me"]').click(); await wait(50);
+    check('report: reply shown under Me, markup escaped', q('#my-reports').textContent.includes('More milk added.') && q('#my-reports').textContent.includes('Recipe updated') && !q('#my-reports img'));
+    q('#tabbar [data-view="favourites"]').click();
 
     q('#tabbar [data-view="me"]').click();
     check('account card shows user', q('#account').textContent.includes('sam@example.com') && q('#account').textContent.includes('Sam'));
