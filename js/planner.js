@@ -126,9 +126,9 @@
     KEYS.forEach((k) => { MACRO_ADJUST[r.id][k] = base[k] > 0 ? (r.bookMacros[k] * serves) / base[k] : 1; });
   });
 
-  // Imported recipes are scaled as a whole (with a little leeway per group);
+  // Imported and users' own recipes are scaled as a whole (with a little leeway per group);
   // app recipes scale their protein, carb and fat groups independently.
-  const isProportional = (recipe) => recipe.source === 'imported';
+  const isProportional = (recipe) => recipe.source === 'imported' || recipe.source === 'user';
 
   function adjustMacros(recipe, m) {
     const a = MACRO_ADJUST[recipe.id];
@@ -386,7 +386,7 @@
   }
 
   // Narrow a browseMeals list. filters: { q, levels: [], maxMins, cuisine, and
-  // true/false for fits, protein, prep, favourite, vegetarian, vegan, noGluten, noDairy }.
+  // true/false for fits, protein, prep, favourite, mine, vegetarian, vegan, noGluten, noDairy }.
   function filterMeals(list, filters, favourites) {
     const f = filters || {};
     const words = (f.q || '').toLowerCase().split(/\s+/).filter(Boolean);
@@ -398,6 +398,7 @@
       if (f.cuisine && r.cuisine !== f.cuisine) return false;
       if (f.protein && fit.macros.p * 4 < fit.macros.kcal * 0.3) return false;
       if (f.prep && !isMealPrep(r)) return false;
+      if (f.mine && r.source !== 'user') return false;
       if (f.favourite && !(favourites || []).includes(r.id)) return false;
       if (f.vegetarian && !without(r, DIETS.vegetarian)) return false;
       if (f.vegan && !without(r, DIETS.vegan)) return false;
@@ -437,14 +438,22 @@
 
   // Changes whenever recipes are added or removed, so plans saved before an app
   // update pick up the new recipes.
-  const RECIPES_KEY = RECIPES.length + '-' + RECIPES.reduce((h, r) => {
+  const recipesKey = () => RECIPES.length + '-' + RECIPES.reduce((h, r) => {
     for (let i = 0; i < r.id.length; i++) h = (h * 31 + r.id.charCodeAt(i)) >>> 0;
     return h;
   }, 7).toString(36);
+  let currentRecipesKey = recipesKey();
+
+  // Swap in the signed-in user's own recipes (source: 'user').
+  function setUserRecipes(list) {
+    for (let i = RECIPES.length - 1; i >= 0; i--) if (RECIPES[i].source === 'user') RECIPES.splice(i, 1);
+    list.forEach((r) => RECIPES.push(r));
+    currentRecipesKey = recipesKey();
+  }
 
   function cycleFor(plan, slotKey, targets, prefs, favourites) {
     // Favourites aren't part of sig: hearting a recipe shouldn't reshuffle the list.
-    const sig = JSON.stringify([KEYS.map((k) => Math.round(targets[k])), prefs, RECIPES_KEY]);
+    const sig = JSON.stringify([KEYS.map((k) => Math.round(targets[k])), prefs, currentRecipesKey]);
     plan.cycle = plan.cycle || {};
     let c = plan.cycle[slotKey];
     if (!c || c.sig !== sig || !Array.isArray(c.ids) || !c.ids.every((id) => RECIPES.some((r) => r.id === id))) {
@@ -595,7 +604,7 @@
     recipeById: (id) => RECIPES.find((r) => r.id === id),
     normalizePrefs, recipeAllowed,
     generateDay, swapMeal, prevMeal, cyclePosition, undoSwap, setMeal, fitFor, enforcePrefs, slotVariety,
-    browseMeals, filterMeals, isMealPrep,
+    setUserRecipes, browseMeals, filterMeals, isMealPrep,
     dayTotals, calculateTargets, dayDeviation, DAY_TOLERANCE,
   };
 })();

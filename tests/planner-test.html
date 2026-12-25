@@ -6,6 +6,7 @@
 <script src="../js/packs.js"></script>
 <script src="../js/week.js"></script>
 <script src="../js/shopping.js"></script>
+<script src="../js/myrecipes.js"></script>
 <script>
 // Planner rules: batch snacks use whole pieces, imported recipes stay within
 // 5% of a single portion factor, and days land within 7% of every macro.
@@ -50,6 +51,43 @@ try {
     check('find: meal prep and cuisine', find({ prep: true }).some((r) => r.id === 'muffins-banana-oat') && find({ cuisine: 'Mexican' }).every((r) => r.cuisine === 'Mexican'));
     const df = P.browseMeals('dinner', ft, P.normalizePrefs({ allergies: ['dairy'] }), []);
     check('find: allergies always apply', df.length > 0 && !df.some((x) => has(x.recipe, ['dairy'])));
+  }
+
+  // Users' own recipes and ingredients.
+  {
+    const MR = MyRecipes;
+    const n0 = RECIPES.length;
+    const bar = 'my-testbar1';
+    const mine = MR.sanitize({
+      myFoods: { [bar]: { name: 'Test bar', kcal: 400, p: 30, c: 40, f: 12, flags: ['peanut', 'bogus'] }, oats: { name: 'Hijack', kcal: 1, p: 1, c: 1, f: 1 }, 'my-badfood': { name: 'Bad', kcal: 'x' } },
+      myRecipes: [
+        { id: 'my-single1', name: 'My shake', slot: 'snack', mins: 5, serves: 1, items: [['whey', 30], ['milk', 200]], steps: ['Shake'] },
+        { id: 'my-batch01', name: 'My soup', slot: 'dinner', mins: 40, serves: 4, items: [['chicken', 600], [bar, 100], ['nope', 5]], steps: [] },
+        { id: 'pb-smoothie', name: 'Not mine', slot: 'snack', items: [['whey', 30]] },
+        { id: 'my-empty01', name: 'Empty', slot: 'lunch', items: [] },
+      ],
+    });
+    check('mine: bad entries dropped', mine.myRecipes.length === 2 && Object.keys(mine.myFoods).join() === bar && mine.myFoods[bar].flags.join() === 'peanut' && mine.myRecipes[1].items.length === 2);
+    const before = P.generateDay({ kcal: 2000, p: 150, c: 200, f: 67 }, prefs, []);
+    const c0 = P.cyclePosition(before, 'snack', { kcal: 2000, p: 150, c: 200, f: 67 }, prefs, []);
+    MR.register(mine);
+    check('mine: registered with the planner', RECIPES.length === n0 + 2 && FOODS[bar] && PACKS[bar] && FOODS.oats.name === 'Rolled oats');
+    const sum = MR.macros(mine.myRecipes[1].items, 4);
+    check('mine: macros per serve', Math.abs(sum.total.kcal - (600 * 1.2 + 400)) < 1e-6 && Math.abs(sum.serve.p - (600 * 0.225 + 30) / 4) < 1e-6, Math.round(sum.serve.kcal) + ' kcal a serve');
+    const dt = { kcal: 2000, p: 150, c: 200, f: 67 };
+    const soup = P.fitFor('my-batch01', dt);
+    check('mine: several serves are whole serves of a batch', Number.isInteger(soup.pieces) && soup.makes === 4 && Math.abs(soup.macros.kcal - sum.serve.kcal * soup.pieces) < 1e-6);
+    const shake = P.fitFor('my-single1', dt);
+    check('mine: one serve scales in proportion', Math.abs(shake.items[0].g / shake.items[1].g - 0.15) < 0.01, shake.items.map((x) => x.g).join(':'));
+    check('mine: allergens respected', !P.recipeAllowed(P.recipeById('my-batch01'), P.normalizePrefs({ allergies: ['peanut'] })));
+    check('mine: found with the My recipes filter', P.filterMeals(P.browseMeals('dinner', dt, prefs, []), { mine: true }).map((x) => x.recipe.id).join() === 'my-batch01');
+    const mc = Shopping.emptyCart();
+    Shopping.addMeal(mc, soup);
+    check('mine: own ingredients reach the shopping list', Shopping.aggregate(mc).some((it) => it.food === bar && it.need === 100 && it.packs === 1));
+    check('mine: rotation notices new recipes', JSON.parse(before.cycle.snack.sig)[2] !== (P.cyclePosition(before, 'snack', dt, prefs, []), JSON.parse(before.cycle.snack.sig)[2]) && c0.count > 0);
+    MR.register(MR.sanitize(null));
+    check('mine: another user sees none of it', RECIPES.length === n0 && !FOODS[bar] && !PACKS[bar] && !P.recipeById('my-single1'));
+    check('mine: ingredient search', MR.searchFoods('rolled oats')[0] === 'oats' && !MR.caloriesLookRight({ kcal: 1627, p: 17, c: 66, f: 7 }));
   }
 
   // Targets spread across small to large eaters.

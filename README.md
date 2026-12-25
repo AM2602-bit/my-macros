@@ -8,6 +8,7 @@ A mobile-first web app. You enter your daily calories, protein, carbs and fat, a
 - Each recipe's protein, carb and fat ingredients are scaled separately to fit its meal's share of the day (breakfast 25%, lunch 30%, snack 15%, dinner 30%), then rounded to practical amounts
 - **Complexity:** every meal is marked Easy, Medium or Advanced, based on its ingredients, steps and hands-on time
 - **Find:** search a meal's recipes by name or ingredient, and filter by difficulty, time, cuisine, high protein, meal prep, favourites, diet or no gluten/dairy. Also available when filling a day in the Week tab
+- **My recipes:** create your own recipes in the Favourites tab. Pick ingredients (or add your own from a nutrition label), and macros per serve are calculated as you type. They're private to your account and work in plans, Find, Week and Shopping
 - **Favourites:** heart any meal. Recall it from the Favourites tab or from the "Favourites" button on a meal card. Favourites also come up more often in new plans
 - **Preferences** (Me tab):
   - Diet: vegetarian or vegan
@@ -88,6 +89,7 @@ Run `serve.ps1`, then open http://localhost:8000/tests/accounts-test.html. It ru
 | `js/planner.js` | Recipe selection, portion fitting, swap/undo and the targets calculator |
 | `js/packs.js` | Typical Australian pack sizes and store search terms for each food |
 | `js/shopping.js` | Cart, shopping list totals, pack rounding and the price comparison |
+| `js/myrecipes.js` | Users' own recipes and ingredients: checks, macro calculation and loading them into the planner |
 | `js/capture.js` | One-tap price capture bookmark and checks on what it sends |
 | `js/cloud.js` | Email/password accounts and per-user sync via Supabase |
 | `js/supabase-config.js` | Your Supabase project URL and anon key |

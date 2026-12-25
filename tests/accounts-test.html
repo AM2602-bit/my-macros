@@ -177,6 +177,22 @@ async function load(path, base) {
     const samRow = DB.user_data.find((r) => r.user_id === sam.id);
     check('data synced to cloud', samRow && samRow.data.targets.kcal === 2000 && samRow.data.favourites.length === 1);
 
+    // A user's own recipe: created in the app, saved to their account.
+    const type = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+    q('#tabbar [data-view="favourites"]').click();
+    q('[data-new-recipe]').click();
+    type(q('#recipe-form [name="name"]'), 'Sam <img src=x> stew');
+    type(q('#recipe-form [name="serves"]'), '2');
+    type(q('#rf-search'), 'chicken breast (raw)');
+    q('[data-rf-add="chicken"]').click();
+    type(q('[data-rf-amount="0"]'), '400');
+    check('own recipe: macros per serve update live', q('#rf-macros').textContent.includes('240 kcal') && q('#rf-macros').textContent.includes('480 kcal'), q('#rf-macros').textContent.trim().slice(0, 60));
+    q('#recipe-form').requestSubmit();
+    await wait(1100);
+    const own = DB.user_data.find((r) => r.user_id === sam.id).data.myRecipes;
+    check('own recipe: saved to the account', own.length === 1 && own[0].serves === 2 && own[0].items[0][1] === 400);
+    check('own recipe: listed, markup escaped', q('#my-recipes').textContent.includes('stew') && !q('#my-recipes img'));
+
     q('#tabbar [data-view="me"]').click();
     check('account card shows user', q('#account').textContent.includes('sam@example.com') && q('#account').textContent.includes('Sam'));
     const pw = q('#pw-form'); pw.elements.pw1.value = 'newpass123'; pw.elements.pw2.value = 'different1'; pw.requestSubmit();
@@ -207,6 +223,7 @@ async function load(path, base) {
     w = await load('/index.html', '/'); d = w.document; q = (s) => d.querySelector(s);
     await wait(300);
     check('session persists across reload', !q('#view-plan').hidden);
+    check('own recipe: back after signing in again', q('#my-recipes') && w.Planner.RECIPES.filter((r) => r.source === 'user').length === 1);
     // One-tap price capture: arrives via session storage after the URL is read at boot.
     sessionStorage.setItem('mm.pendingCapture', JSON.stringify({ store: 'coles', name: 'Uncle Tobys Rolled Oats 750g', price: 4.5, was: 6, url: 'https://www.coles.com.au/product/oats-1' }));
     w = await load('/index.html', '/'); d = w.document; q = (s) => d.querySelector(s);
@@ -237,6 +254,7 @@ async function load(path, base) {
     q('[data-mode="signup"]').click();
     auth({ name: 'Alex', email: 'alex@example.com', password: 'alexpass1' });
     await wait(300);
+    check('own recipe: not visible to another user', !w.Planner.RECIPES.some((r) => r.source === 'user'));
     check('second user starts fresh', !q('#view-targets').hidden && q('#targets-form').elements.kcal.value === '');
     q('#tabbar [data-view="me"]').click(); q('#btn-signout').click(); await wait(200);
 

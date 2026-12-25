@@ -2,6 +2,7 @@
   const P = window.Planner;
   const S = window.Shopping;
   const W = window.Week;
+  const MR = window.MyRecipes;
   const C = window.PriceCapture;
   const { SLOTS, FOODS } = P;
   const Cloud = window.Cloud;
@@ -52,8 +53,13 @@
 
   function sanitize(d) {
     d = d || {};
+    // The user's own recipes and ingredients first: everything below may use them.
+    const mine = MR.sanitize(d);
+    MR.register(mine);
     refreshStaleMeals(d);
     const out = {
+      myRecipes: mine.myRecipes,
+      myFoods: mine.myFoods,
       targets: d.targets || null,
       prefs: P.normalizePrefs(d.prefs),
       favourites: (d.favourites || []).filter((id) => P.recipeById(id)),
@@ -287,7 +293,7 @@
       return `<p class="portion"><b>Your ${meals}: ${esc(piecesText(b, meal.pieces))}</b> from a batch of ${b.makes}.${covers > 1 ? ` One batch covers ${covers} ${meals}s, so keep the rest for the next few days.` : ''}</p>`;
     }
     if (meal.scale) {
-      return `<p class="portion">Portion: <b>${+meal.scale.toFixed(2)}×</b> the book's serve, keeping the recipe's proportions.</p>`;
+      return `<p class="portion">Portion: <b>${+meal.scale.toFixed(2)}×</b> ${recipe.source === 'user' ? 'your recipe' : "the book's serve"}, keeping the recipe's proportions.</p>`;
     }
     return '';
   }
@@ -338,8 +344,8 @@
         <h4>${heading}</h4>
         <ul class="ingredients">${ingredients}</ul>
         ${recipe.extras ? `<p class="extras">Plus: ${esc(recipe.extras)}</p>` : ''}
-        <h4>Method</h4>
-        <ol class="steps">${recipe.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+        ${recipe.steps.length ? `<h4>Method</h4>
+        <ol class="steps">${recipe.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
       </div>`;
   }
 
@@ -351,8 +357,9 @@
   }
 
   // Where a recipe came from: written for the app, or imported from a source.
-  const originLabel = (r) => (r.source === 'imported' ? 'Imported' : 'App created');
+  const originLabel = (r) => (r.source === 'imported' ? 'Imported' : r.source === 'user' ? 'My recipe' : 'App created');
   function originText(r) {
+    if (r.source === 'user') return 'Your own recipe · macros calculated from the ingredients';
     if (r.source !== 'imported') return 'Origin: App created recipe';
     const macros = r.bookWrong ? ' · macros calculated from the ingredients' : r.bookMacros ? ' · macros as published in the source' : '';
     return `Origin: Imported from ${r.sourceName || 'an external source'}${macros}`;
@@ -512,7 +519,32 @@
     </div>`;
   }
 
+  function renderMyRecipes() {
+    const d = state.data;
+    $('#my-recipes').innerHTML = `<div class="card fav-group">
+      <div class="card-head"><h2>My recipes</h2>${d.myRecipes.length ? `<span class="hint">${d.myRecipes.length}</span>` : ''}</div>
+      ${d.myRecipes.length ? '' : '<p class="hint">Save your own recipes and the app works out the macros for you.</p>'}
+      ${d.myRecipes.map((r) => {
+        const allowed = P.recipeAllowed(P.recipeById(r.id), d.prefs);
+        return `<div class="my-row${allowed ? '' : ' blocked'}">
+          <p class="fav-name">${esc(r.name)}</p>
+          <p class="fav-meta">${slotLabel(r.slot)} · ${r.mins} min · ${r.serves > 1 ? `Serves ${r.serves} · per serve` : '1 serve'}${allowed ? '' : ' · <span class="warn-text">doesn\'t match your current preferences</span>'}</p>
+          <div class="chips">${chips(MR.macros(r.items, r.serves).serve)}</div>
+          <div class="my-actions">
+            ${d.plan && allowed ? `<button class="btn btn-ghost btn-sm" type="button" data-use="${r.id}">Add to plan</button>` : ''}
+            <button class="btn btn-link btn-sm" type="button" data-edit-recipe="${r.id}">Edit</button>
+            ${d.targets && allowed ? `<button class="icon-btn" type="button" data-week-fav="${r.id}" aria-label="Add to a day of the week">${ICONS.calendar}</button>` : ''}
+            ${d.targets ? `<button class="icon-btn" type="button" data-cart-fav="${r.id}" aria-label="Add to shopping cart">${ICONS.cart}</button>` : ''}
+            ${heartButton(r.id)}
+          </div>
+        </div>`;
+      }).join('')}
+      <button class="btn btn-ghost btn-block" type="button" data-new-recipe>+ Create a recipe</button>
+    </div>`;
+  }
+
   function renderFavourites() {
+    renderMyRecipes();
     const favs = state.data.favourites;
     const el = $('#fav-list');
     if (!favs.length) {
@@ -536,7 +568,10 @@
     }).join('');
   }
 
-  $('#fav-list').addEventListener('click', (e) => {
+  $('#view-favourites').addEventListener('click', (e) => {
+    const edit = e.target.closest('[data-edit-recipe]');
+    if (edit) return openEditor(edit.dataset.editRecipe);
+    if (e.target.closest('[data-new-recipe]')) return openEditor();
     const use = e.target.closest('[data-use]');
     const fav = e.target.closest('[data-fav]');
     const cart = e.target.closest('[data-cart-fav]');
@@ -579,7 +614,7 @@
   const FIND_PAGE = 20;
   const FIND_TIMES = [10, 20, 30];
   const FIND_TAGS = [
-    ['fits', 'Fits my targets'], ['protein', 'High protein'], ['prep', 'Meal prep'], ['favourite', 'Favourites'],
+    ['fits', 'Fits my targets'], ['protein', 'High protein'], ['prep', 'Meal prep'], ['mine', 'My recipes'], ['favourite', 'Favourites'],
     ['vegetarian', 'Vegetarian'], ['vegan', 'Vegan'], ['noGluten', 'No gluten'], ['noDairy', 'No dairy'],
   ];
   let finder = null;
@@ -611,6 +646,7 @@
       </details>
       <div class="find-count"><span class="hint" id="find-count" role="status"></span><button class="btn btn-link btn-sm" type="button" data-find-clear>Clear filters</button></div>
       <div id="find-results"></div>
+      <button class="btn btn-link btn-block" type="button" data-create-recipe>+ Create my own recipe</button>
     </div>`;
     renderFinder();
     if (!sheet.open) sheet.showModal();
@@ -668,6 +704,297 @@
       finder.shown = FIND_PAGE;
       renderFinder();
     }
+  });
+
+  // ---------- My recipes: create, edit, delete ----------
+  let draft = null; // recipe being edited: { id?, name, slot, mins, serves, steps, items: [{ food, g, byUnit }], dirty }
+  let foodDraft = null; // key of the user's ingredient being edited, or 'new'
+
+  const amountNow = (it) => (it.byUnit ? it.g / FOODS[it.food].unit.g : it.g);
+  const draftItems = () => draft.items.filter((it) => it.g > 0).map((it) => [it.food, it.g]);
+
+  function openEditor(id, slotKey) {
+    const r = id && state.data.myRecipes.find((x) => x.id === id);
+    draft = r
+      ? { id: r.id, name: r.name, slot: r.slot, mins: r.mins, serves: r.serves, steps: r.steps.join('\n'), items: r.items.map(([food, g]) => ({ food, g, byUnit: !!FOODS[food].unit })) }
+      : { name: '', slot: slotKey || 'dinner', mins: 20, serves: 1, steps: '', items: [] };
+    showEditor();
+  }
+
+  function showEditor() {
+    finder = null;
+    foodDraft = null;
+    $('#sheet-title').textContent = draft.id ? 'Edit recipe' : 'Create a recipe';
+    $('#sheet-body').innerHTML = `<form id="recipe-form" class="recipe-form" novalidate autocomplete="off">
+      <label class="field"><span>Recipe name</span><input class="search" type="text" name="name" maxlength="80" value="${esc(draft.name)}" placeholder="e.g. Mum's chicken soup"></label>
+      <div class="grid">
+        <label class="field"><span>Meal</span><select name="slot">${SLOTS.map((s) => `<option value="${s.key}"${s.key === draft.slot ? ' selected' : ''}>${s.label}</option>`).join('')}</select></label>
+        <label class="field"><span>Serves</span><input type="number" inputmode="numeric" name="serves" min="1" max="50" value="${draft.serves}"></label>
+        <label class="field"><span>Minutes</span><input type="number" inputmode="numeric" name="mins" min="1" max="1440" value="${draft.mins}"></label>
+      </div>
+      <h4>Ingredients <small>for the whole recipe</small></h4>
+      <div id="rf-items"></div>
+      <input class="search" type="search" id="rf-search" placeholder="Search to add an ingredient" aria-label="Search to add an ingredient">
+      <div id="rf-found"></div>
+      <div id="rf-food"></div>
+      <div class="rf-macros" id="rf-macros" role="status"></div>
+      <label class="field"><span>Method (optional, one step per line)</span><textarea name="steps" rows="4" maxlength="6000">${esc(draft.steps)}</textarea></label>
+      <p class="hint warn" id="rf-error" role="alert"></p>
+      <button class="btn btn-primary btn-block" type="submit">Save recipe</button>
+      ${draft.id ? '<button class="btn btn-link btn-block warn-text" type="button" data-rf-delete>Delete recipe</button>' : ''}
+    </form>`;
+    renderDraftItems();
+    if (!sheet.open) sheet.showModal();
+    sheet.scrollTop = 0;
+  }
+
+  function renderDraftItems() {
+    $('#rf-items').innerHTML = draft.items.map((it, i) => {
+      const n = FOODS[it.food];
+      const unit = n.ml ? 'ml' : 'g';
+      const mine = MR.isMine(it.food);
+      return `<div class="rf-item">
+        <span class="rf-name">${esc(n.name)}${mine ? ` <button class="btn-text" type="button" data-rf-edit-food="${it.food}">Edit</button>` : ''}</span>
+        <input type="number" inputmode="decimal" min="0" step="any" data-rf-amount="${i}" value="${+amountNow(it).toFixed(2) || ''}" aria-label="Amount of ${esc(n.name)}">
+        ${n.unit ? `<select data-rf-unit="${i}" aria-label="Unit for ${esc(n.name)}"><option value="unit"${it.byUnit ? ' selected' : ''}>${esc(n.unit.many)}</option><option value="g"${it.byUnit ? '' : ' selected'}>${unit}</option></select>` : `<span class="rf-unit">${unit}</span>`}
+        <button class="icon-btn" type="button" data-rf-remove="${i}" aria-label="Remove ${esc(n.name)}">${ICONS.close}</button>
+      </div>`;
+    }).join('') || '<p class="hint">Nothing added yet. Search below to add your first ingredient.</p>';
+    renderDraftMacros();
+  }
+
+  function renderDraftMacros() {
+    const m = MR.macros(draftItems(), draft.serves);
+    $('#rf-macros').innerHTML = `<p class="fav-name">${draft.serves > 1 ? 'Each serve' : 'Macros for this recipe'}</p>
+      <div class="chips">${chips(m.serve)}</div>
+      ${draft.serves > 1 ? `<p class="hint">Whole recipe (${draft.serves} serves): ${r0(m.total.kcal).toLocaleString()} kcal · P ${r0(m.total.p)} · C ${r0(m.total.c)} · F ${r0(m.total.f)} g</p>`
+        : '<p class="hint">In your plan, the portion is scaled to suit your targets.</p>'}`;
+  }
+
+  function renderFoodSearch() {
+    const q = $('#rf-search').value.trim();
+    $('#rf-found').innerHTML = !q ? '' : `${MR.searchFoods(q, 8).map((k) => {
+      const n = FOODS[k];
+      return `<button class="rf-hit" type="button" data-rf-add="${k}"><b>${esc(n.name)}</b><small>${r0(n.kcal)} kcal · P ${n.p} · C ${n.c} · F ${n.f} per 100 ${n.ml ? 'ml' : 'g'}</small></button>`;
+    }).join('') || '<p class="hint">No matching ingredients.</p>'}
+      <button class="btn btn-link btn-sm" type="button" data-rf-new-food>+ Add “${esc(q)}” as my own ingredient</button>`;
+  }
+
+  // Inline form for an ingredient that isn't in the app, from its nutrition label.
+  function openFoodForm(key, name) {
+    foodDraft = key || 'new';
+    const n = key ? FOODS[key] : { name: name || '', flags: [] };
+    const field = (k, label, unit) => `<label class="field"><span>${label}</span><div class="input-wrap"><input type="number" inputmode="decimal" step="any" min="0" data-ff="${k}" value="${n[k] === undefined ? '' : n[k]}"><em>${unit}</em></div></label>`;
+    $('#rf-found').innerHTML = '';
+    $('#rf-search').value = '';
+    $('#rf-food').innerHTML = `<div class="rf-food">
+      <h4>${key ? 'Edit' : 'New'} ingredient</h4>
+      <p class="hint">Copy these from the “per 100 g” column on the packet.</p>
+      <label class="field"><span>Name</span><input class="search" type="text" data-ff="name" maxlength="60" value="${esc(n.name)}"></label>
+      <div class="rf-pair">
+        <label class="field"><span>Energy</span><input type="number" inputmode="decimal" step="any" min="0" data-ff="energy" value="${n.kcal === undefined ? '' : n.kcal}"></label>
+        <label class="field"><span>Energy unit</span><select data-ff="energyUnit"><option value="kj"${key ? '' : ' selected'}>kJ</option><option value="kcal"${key ? ' selected' : ''}>Calories (kcal)</option></select></label>
+      </div>
+      <div class="grid">${field('p', 'Protein', 'g')}${field('c', 'Carbs', 'g')}${field('f', 'Fat', 'g')}</div>
+      <label class="field"><span>Measured in</span><select data-ff="ml"><option value="">Grams (per 100 g)</option><option value="1"${n.ml ? ' selected' : ''}>Millilitres (per 100 ml)</option></select></label>
+      <p class="hint">Contains (used for diet and allergy filters):</p>
+      <div class="find-group">${MR.CONTAINS.map((c) => `<label class="pill"><input type="checkbox" data-ff-flag="${c.key}"${n.flags.includes(c.key) ? ' checked' : ''}><span>${c.label}</span></label>`).join('')}</div>
+      <p class="hint warn" id="ff-error" role="alert"></p>
+      <div class="rf-pair">
+        <button class="btn btn-link" type="button" data-ff-cancel>Cancel</button>
+        <button class="btn btn-ghost" type="button" data-ff-save>${key ? 'Save changes' : 'Add ingredient'}</button>
+      </div>
+    </div>`;
+    $('#rf-food [data-ff="name"]').focus();
+  }
+
+  function saveFoodForm() {
+    const box = $('#rf-food');
+    const val = (k) => box.querySelector(`[data-ff="${k}"]`).value;
+    const n = (k) => (val(k).trim() === '' ? NaN : parseFloat(val(k)));
+    const err = (m) => { $('#ff-error').textContent = m; };
+    const kcal = val('energyUnit') === 'kj' ? n('energy') / MR.KJ_PER_KCAL : n('energy');
+    if (!val('name').trim()) return err('Give the ingredient a name.');
+    if ([kcal, n('p'), n('c'), n('f')].some(isNaN)) return err('Fill in energy, protein, carbs and fat. Use 0 if there is none.');
+    const food = MR.cleanFood({
+      name: val('name'), kcal: Math.round(kcal * 10) / 10, p: n('p'), c: n('c'), f: n('f'), ml: !!val('ml'),
+      flags: [...box.querySelectorAll('[data-ff-flag]:checked')].map((x) => x.dataset.ffFlag),
+    });
+    if (!food || food.p + food.c + food.f > 101) return err('Those numbers are too high for 100 g. Check you used the “per 100 g” column.');
+    if (!MR.caloriesLookRight(food) && box.dataset.confirmed !== JSON.stringify(food)) {
+      box.dataset.confirmed = JSON.stringify(food);
+      return err('The energy doesn\'t match the protein, carbs and fat. Check whether it\'s kJ or calories, or tap the button again to keep it.');
+    }
+    const d = state.data;
+    const editing = foodDraft !== 'new';
+    if (!editing && Object.keys(d.myFoods).length >= MR.LIMITS.foods) return err('You\'ve reached the limit for your own ingredients.');
+    const key = editing ? foodDraft : MR.newId();
+    d.myFoods[key] = food;
+    MR.register(d);
+    if (editing) refreshMyMeals(d.myRecipes.filter((r) => r.items.some(([f]) => f === key)).map((r) => r.id));
+    else { draft.items.push({ food: key, g: 100, byUnit: false }); draft.dirty = true; }
+    save();
+    foodDraft = null;
+    delete box.dataset.confirmed;
+    box.innerHTML = '';
+    renderDraftItems();
+  }
+
+  // After a user recipe changes or goes: refit it wherever it's used, or take it out.
+  function refreshMyMeals(ids) {
+    const d = state.data;
+    if (!ids.length) return;
+    const hit = (m) => m && ids.includes(m.id);
+    const still = (id, slotKey) => { const r = P.recipeById(id); return r && (!slotKey || r.slot === slotKey); };
+    d.favourites = d.favourites.filter((id) => still(id));
+    if (d.plan && d.targets) {
+      SLOTS.forEach((s) => {
+        if (d.plan.history && d.plan.history[s.key]) d.plan.history[s.key] = d.plan.history[s.key].filter((m) => !hit(m));
+        if (hit(d.plan.meals[s.key])) d.plan.meals[s.key] = still(d.plan.meals[s.key].id, s.key) ? P.fitFor(d.plan.meals[s.key].id, d.targets, d.plan) : null;
+      });
+      P.enforcePrefs(d.plan, d.targets, d.prefs, d.favourites);
+    }
+    W.DAYS.forEach((day) => SLOTS.forEach((s) => {
+      const m = d.week[day.key][s.key];
+      if (hit(m)) d.week[day.key][s.key] = still(m.id, s.key) ? W.fitForDay(d.week, day.key, m.id, d.targets) : null;
+    }));
+    d.cart.entries = d.cart.entries.filter((e) => still(e.recipeId));
+    if (d.targets) {
+      d.cart.entries.filter((e) => ids.includes(e.recipeId)).forEach((e) => {
+        const m = P.fitFor(e.recipeId, d.targets);
+        delete e.pieces;
+        delete e.makes;
+        Object.assign(e, { items: m.items, kcal: r0(m.macros.kcal) }, m.pieces ? { pieces: m.pieces, makes: m.makes } : {});
+      });
+    }
+  }
+
+  function afterMyRecipesChanged() {
+    save();
+    if (state.data.plan) renderPlan();
+    updateShopBadge();
+    if (state.view === 'week') renderWeek();
+    if (state.view === 'shop') renderShop();
+    if (state.view === 'favourites') renderFavourites();
+  }
+
+  function saveDraft() {
+    const d = state.data;
+    const err = (m) => { $('#rf-error').textContent = m; };
+    if (foodDraft) return err('Finish or cancel the ingredient you\'re adding first.');
+    if (!draft.name.trim()) return err('Give your recipe a name.');
+    if (!draft.items.length) return err('Add at least one ingredient.');
+    if (draft.items.some((it) => !(it.g >= 0.1 && it.g <= 20000))) return err('Enter an amount for every ingredient.');
+    if (!(draft.serves >= 1 && draft.serves <= 50)) return err('Serves must be between 1 and 50.');
+    if (!(draft.mins >= 1 && draft.mins <= 1440)) return err('Enter how many minutes it takes.');
+    if (!draft.id && d.myRecipes.length >= MR.LIMITS.recipes) return err('You\'ve reached the limit for your own recipes.');
+    const isNew = !draft.id;
+    const rec = MR.cleanRecipe({
+      id: draft.id || MR.newId(), name: draft.name, slot: draft.slot, mins: draft.mins, serves: draft.serves,
+      items: draftItems(), steps: draft.steps.split('\n'),
+    }, (k) => !!FOODS[k]);
+    if (!rec) return err('Something in this recipe isn\'t valid. Check the amounts.');
+    const i = d.myRecipes.findIndex((r) => r.id === rec.id);
+    if (i >= 0) d.myRecipes[i] = rec;
+    else d.myRecipes.unshift(rec);
+    MR.register(d);
+    if (!isNew) refreshMyMeals([rec.id]);
+    draft = null;
+    sheet.close();
+    afterMyRecipesChanged();
+    if (state.view !== 'favourites') show('favourites');
+    const allowed = P.recipeAllowed(P.recipeById(rec.id), d.prefs);
+    toast(isNew ? 'Recipe saved' : 'Recipe updated', isNew && d.plan && allowed ? { label: 'Add to plan', run: () => { useRecipe(rec.id); show('plan'); } } : null);
+  }
+
+  function deleteMyRecipe(id) {
+    const d = state.data;
+    const previous = clone(d);
+    d.myRecipes = d.myRecipes.filter((r) => r.id !== id);
+    MR.register(d);
+    refreshMyMeals([id]);
+    draft = null;
+    sheet.close();
+    afterMyRecipesChanged();
+    toast('Recipe deleted', { label: 'Undo', run: () => { state.data = previous; MR.register(previous); afterMyRecipesChanged(); } });
+  }
+
+  $('#sheet-body').addEventListener('input', (e) => {
+    const t = e.target;
+    if (!draft || !t.closest('#recipe-form')) return;
+    if (t.id === 'rf-search') return renderFoodSearch();
+    if (t.dataset.ff || t.dataset.ffFlag) return;
+    draft.dirty = true;
+    $('#rf-error').textContent = '';
+    if (t.dataset.rfAmount) {
+      const it = draft.items[t.dataset.rfAmount];
+      const v = parseFloat(t.value) || 0;
+      it.g = it.byUnit ? v * FOODS[it.food].unit.g : v;
+    } else if (t.dataset.rfUnit) {
+      draft.items[t.dataset.rfUnit].byUnit = t.value === 'unit';
+      return renderDraftItems();
+    } else if (t.name === 'serves' || t.name === 'mins') {
+      draft[t.name] = Math.round(parseFloat(t.value)) || 0;
+    } else if (t.name) {
+      draft[t.name] = t.value;
+    }
+    renderDraftMacros();
+  });
+
+  $('#sheet-body').addEventListener('click', (e) => {
+    const create = e.target.closest('[data-create-recipe]');
+    if (create) return openEditor(null, finder && finder.slotKey);
+    if (!draft || !e.target.closest('#recipe-form')) return;
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.rfAdd) {
+      const n = FOODS[b.dataset.rfAdd];
+      const at = draft.items.findIndex((it) => it.food === b.dataset.rfAdd);
+      if (at < 0 && draft.items.length >= MR.LIMITS.items) { $('#rf-error').textContent = 'That\'s the most ingredients a recipe can have.'; return; }
+      if (at < 0) draft.items.push({ food: b.dataset.rfAdd, g: n.unit ? n.unit.g : 100, byUnit: !!n.unit });
+      draft.dirty = true;
+      $('#rf-search').value = '';
+      renderFoodSearch();
+      renderDraftItems();
+      const input = $(`[data-rf-amount="${at < 0 ? draft.items.length - 1 : at}"]`);
+      input.focus();
+      input.select();
+    } else if (b.dataset.rfRemove) {
+      draft.items.splice(+b.dataset.rfRemove, 1);
+      draft.dirty = true;
+      renderDraftItems();
+    } else if (b.hasAttribute('data-rf-new-food')) {
+      openFoodForm(null, $('#rf-search').value.trim());
+    } else if (b.dataset.rfEditFood) {
+      openFoodForm(b.dataset.rfEditFood);
+    } else if (b.hasAttribute('data-ff-cancel')) {
+      foodDraft = null;
+      $('#rf-food').innerHTML = '';
+    } else if (b.hasAttribute('data-ff-save')) {
+      saveFoodForm();
+    } else if (b.hasAttribute('data-rf-delete')) {
+      deleteMyRecipe(draft.id);
+    }
+  });
+
+  $('#sheet-body').addEventListener('submit', (e) => {
+    if (e.target.id !== 'recipe-form') return;
+    e.preventDefault();
+    saveDraft();
+  });
+  // Enter in the search or ingredient fields shouldn't save the whole recipe.
+  $('#sheet-body').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !draft || e.target.tagName !== 'INPUT' || !e.target.closest('#recipe-form')) return;
+    e.preventDefault();
+    if (e.target.dataset.ff) saveFoodForm();
+  });
+
+  // Closing by accident shouldn't lose a half-written recipe.
+  sheet.addEventListener('close', () => {
+    if (!draft) return;
+    const kept = draft;
+    draft = null;
+    if (kept.dirty) toast('Recipe not saved', { label: 'Keep editing', run: () => { draft = kept; showEditor(); } });
   });
 
   // ---------- Week calendar ----------
@@ -1500,6 +1827,7 @@
     state.user = user;
     state.ns = user ? user.uid : 'guest';
     state.data = data || loadLocal(state.ns);
+    MR.register(state.data);
     state.prefsChanged = false;
     if (data) save();
     fillForm();
@@ -1536,6 +1864,12 @@
       }
       if (prof && prof.display_name) user.displayName = prof.display_name;
       const cloud = await Cloud.load(user.uid);
+      // A phone still on an older version saves without these; keep this device's copy.
+      const cached = local.get('mm.data.' + user.uid);
+      if (cloud && !cloud.myRecipes && cached && cached.myRecipes) {
+        cloud.myRecipes = cached.myRecipes;
+        cloud.myFoods = cached.myFoods;
+      }
       if (cloud) data = sanitize(cloud);
     } catch (e) {
       console.warn('Cloud load failed', e);
