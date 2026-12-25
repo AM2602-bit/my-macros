@@ -385,7 +385,7 @@
   // Each meal's swap rotation: a shuffled list of the recipes slotVariety counts,
   // stored on the plan (plan.cycle[slot] = { sig, ids }) so Swap steps forward
   // and Back steps backward through the same list, wrapping at the ends. It is
-  // rebuilt when targets or preferences change (sig). A current meal
+  // rebuilt when targets, preferences or the recipe list change (sig). A current meal
   // that isn't in the list (e.g. set from favourites) joins it where it is.
   function shuffle(a) {
     for (let i = a.length - 1; i > 0; i--) {
@@ -395,9 +395,16 @@
     return a;
   }
 
+  // Changes whenever recipes are added or removed, so plans saved before an app
+  // update pick up the new recipes.
+  const RECIPES_KEY = RECIPES.length + '-' + RECIPES.reduce((h, r) => {
+    for (let i = 0; i < r.id.length; i++) h = (h * 31 + r.id.charCodeAt(i)) >>> 0;
+    return h;
+  }, 7).toString(36);
+
   function cycleFor(plan, slotKey, targets, prefs, favourites) {
     // Favourites aren't part of sig: hearting a recipe shouldn't reshuffle the list.
-    const sig = JSON.stringify([KEYS.map((k) => Math.round(targets[k])), prefs]);
+    const sig = JSON.stringify([KEYS.map((k) => Math.round(targets[k])), prefs, RECIPES_KEY]);
     plan.cycle = plan.cycle || {};
     let c = plan.cycle[slotKey];
     if (!c || c.sig !== sig || !Array.isArray(c.ids) || !c.ids.every((id) => RECIPES.some((r) => r.id === id))) {

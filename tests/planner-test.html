@@ -123,6 +123,13 @@ try {
     P.prevMeal(plan, 'lunch', vt, prefs, []);
     const wrapped = P.cyclePosition(plan, 'lunch', vt, prefs, []);
     check('back from the first wraps to the last', start.position !== 1 || wrapped.position === start.count, `${wrapped.position} of ${wrapped.count}`);
+    // A plan saved before recipes were added: its rotation must be rebuilt, keeping the meals.
+    const old = JSON.parse(JSON.stringify(plan));
+    const oldSig = JSON.parse(old.cycle.lunch.sig);
+    old.cycle.lunch = { sig: JSON.stringify(oldSig.slice(0, 2)), ids: old.cycle.lunch.ids.slice(0, 5) };
+    const oldLunch = old.meals.lunch.id;
+    const rebuilt = P.cyclePosition(old, 'lunch', vt, prefs, []);
+    check('rotation from before a recipe update is rebuilt', rebuilt.count === start.count && old.meals.lunch.id === oldLunch, `${rebuilt.count} of ${start.count}`);
     check('rotation saved on the plan', plan.cycle && plan.cycle.lunch && plan.cycle.lunch.ids.length === start.count);
   }
 
